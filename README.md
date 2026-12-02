@@ -14,6 +14,10 @@ The table has the same columns as Mission Planner's "Full Parameter List":
 
 ![The parameter table](docs/screenshots/table.en.svg)
 
+With `v`, multi-line rows like Mission Planner's:
+
+![The parameter table with multi-line rows](docs/screenshots/table-wrap.en.svg)
+
 ## Building
 
 Requirements: CMake ≥ 3.20, a C compiler, `pkg-config`, `libcurl`, `expat`, `ncursesw`,

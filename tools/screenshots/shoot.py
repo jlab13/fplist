@@ -40,6 +40,7 @@ ENTER, ESC = b"\r", b"\x1b"
 # (name, keys): a key is bytes, or a float to wait that many seconds
 SCENES = [
     ("table", [b"/", b"ATC_RAT_", 0.3, ENTER, b"\x1b[B", b"\x1b[B", b"\x1b[B"]),
+    ("table-wrap", [b"/", b"ATC_RAT_", 0.3, ENTER, b"\x1b[B", b"\x1b[B", b"\x1b[B", b"v"]),
     ("pick", [b"/", b"FRAME_TYPE", 0.3, ENTER, ENTER]),
     ("bits", [b"/", b"LOG_BITMASK", 0.3, ENTER, ENTER, b"\x1b[B", b"\x1b[B"]),
     ("groups", [b"g", b"\x1b[B", b"\x1b[B", b"\x1b[B", b"\x1b[B", b"\x1b[B"]),

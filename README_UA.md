@@ -14,6 +14,10 @@
 
 ![Таблиця параметрів](docs/screenshots/table.uk.svg)
 
+З `v` — багаторядкові рядки, як у Mission Planner:
+
+![Таблиця параметрів з багаторядковими рядками](docs/screenshots/table-wrap.uk.svg)
+
 ## Збірка
 
 Потрібні: CMake ≥ 3.20, C-компілятор, `pkg-config`, `libcurl`, `expat`, `ncursesw`,
