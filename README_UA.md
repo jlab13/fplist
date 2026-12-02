@@ -86,9 +86,18 @@ sudo pacman -U dist/arch/fpl-0.1.0-1-x86_64.pkg.tar.zst
 
 ### macOS (Homebrew)
 
-`tools/pkg/homebrew/fpl.rb` — формула Homebrew: notcurses, cJSON і gettext з homebrew/core, curl і expat
-з macOS, MAVLink — ресурс формули. `tools/pkg/homebrew/build.sh` збирає її з робочого дерева в локальному
-tap (`local/fpl`), встановлює і запускає `brew test` та `brew linkage`:
+Репозиторій є tap'ом Homebrew: формула — `HomebrewFormula/fpl.rb` (notcurses, cJSON і gettext з
+homebrew/core, curl і expat з macOS, MAVLink — ресурс формули). Встановлення:
+
+```sh
+brew tap jlab13/fplist https://github.com/jlab13/fplist
+brew trust jlab13/fplist                   # Homebrew 7: tap поза homebrew/* має бути довіреним
+brew install --HEAD jlab13/fplist/fpl      # master; без --HEAD — реліз (див. нижче)
+brew upgrade --fetch-HEAD jlab13/fplist/fpl
+```
+
+`tools/pkg/homebrew/build.sh` збирає формулу з робочого дерева в локальному tap (`local/fpl`),
+встановлює її і запускає `brew test` та `brew linkage`:
 
 ```sh
 tools/pkg/homebrew/build.sh
@@ -340,7 +349,8 @@ tools/fakevehicle.c
 tools/px4-translate/, tools/ardupilot-translate/   як згенеровано переклади метаданих
 tools/pkg/        збірка deb і rpm у контейнерах, тест встановлення
 tools/pkg/arch/   PKGBUILD для Arch Linux, локальна збірка makepkg
-tools/pkg/homebrew/ формула Homebrew для macOS, локальна збірка в tap
+HomebrewFormula/  формула Homebrew для macOS (репозиторій — її tap)
+tools/pkg/homebrew/ локальна збірка формули в tap
 tools/ci/smoke.sh smoke-тест проти fakevehicle
 .github/workflows/ CI і релізи
 ```

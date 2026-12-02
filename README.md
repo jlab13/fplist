@@ -87,9 +87,18 @@ The checksum of the release tarball is `SKIP` until the release the package is p
 
 ### macOS (Homebrew)
 
-`tools/pkg/homebrew/fpl.rb` is a Homebrew formula: notcurses, cJSON and gettext from homebrew/core,
-curl and expat of macOS, MAVLink as a resource of the formula. `tools/pkg/homebrew/build.sh` builds it from
-the working tree in a local tap (`local/fpl`), installs it and runs `brew test` and `brew linkage`:
+The repository is a Homebrew tap: the formula is `HomebrewFormula/fpl.rb` (notcurses, cJSON and gettext
+from homebrew/core, curl and expat of macOS, MAVLink as a resource of the formula). To install:
+
+```sh
+brew tap jlab13/fplist https://github.com/jlab13/fplist
+brew trust jlab13/fplist                   # Homebrew 7: a tap other than homebrew/* has to be trusted
+brew install --HEAD jlab13/fplist/fpl      # master; without --HEAD: the release (see below)
+brew upgrade --fetch-HEAD jlab13/fplist/fpl
+```
+
+`tools/pkg/homebrew/build.sh` builds the formula from the working tree in a local tap (`local/fpl`),
+installs it and runs `brew test` and `brew linkage`:
 
 ```sh
 tools/pkg/homebrew/build.sh
@@ -346,7 +355,8 @@ tools/fakevehicle.c
 tools/px4-translate/, tools/ardupilot-translate/   how the metadata translations were made
 tools/pkg/        deb and rpm builds in containers, install test
 tools/pkg/arch/   PKGBUILD for Arch Linux, local build with makepkg
-tools/pkg/homebrew/ Homebrew formula for macOS, local build in a tap
+HomebrewFormula/  Homebrew formula for macOS (the repository is its tap)
+tools/pkg/homebrew/ local build of the formula in a tap
 tools/ci/smoke.sh smoke test against fakevehicle
 .github/workflows/ CI and releases
 ```

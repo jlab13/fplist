@@ -1,6 +1,12 @@
-# The Homebrew formula of fpl (macOS), from the release tarball of GitHub. notcurses, cJSON and
-# gettext are formulae of homebrew/core, curl and expat those of macOS; MAVLink (generated
-# headers, no formula) is a resource here.
+# The Homebrew formula of fpl (macOS), from the release tarball of GitHub. The repository is its
+# tap (Homebrew finds formulae in HomebrewFormula/):
+#
+#   brew tap jlab13/fplist https://github.com/jlab13/fplist
+#   brew trust jlab13/fplist                  (Homebrew 7: a tap of a third party)
+#   brew install jlab13/fplist/fpl            (--HEAD: master)
+#
+# notcurses, cJSON and gettext are formulae of homebrew/core, curl and expat those of macOS;
+# MAVLink (generated headers, no formula) is a resource here.
 # tools/pkg/homebrew/build.sh builds it from the working tree instead, in a local tap (the url
 # and sha256 point to a tarball of the working tree there).
 # v0.1.0 does not build on macOS yet, so its sha256 is a placeholder: on the first release with

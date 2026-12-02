@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds and installs fpl with Homebrew (macOS) from the working tree, and tests the formula:
 #
-#   tools/pkg/homebrew/build.sh     brew install of tools/pkg/homebrew/fpl.rb, then brew test
+#   tools/pkg/homebrew/build.sh     brew install of HomebrewFormula/fpl.rb, then brew test
 #
 # The formula downloads the release tarball of GitHub; here it goes into a local tap (local/fpl)
 # with the url of a tarball of the files of the working tree (tracked and untracked, without the
@@ -18,13 +18,14 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 WORK=$ROOT/build-homebrew # build-*/ is ignored
 TAP=local/fpl
+FORMULA=$ROOT/HomebrewFormula/fpl.rb
 
 command -v brew >/dev/null || { echo "build.sh: no brew (https://brew.sh)" >&2; exit 1; }
 
 version=$(sed -n 's/^project(fpl VERSION \([0-9.]*\).*/\1/p' "$ROOT/CMakeLists.txt")
-fversion=$(sed -n 's,^  url ".*/tags/v\([0-9.]*\)\.tar\.gz"$,\1,p' "$HERE/fpl.rb")
+fversion=$(sed -n 's,^  url ".*/tags/v\([0-9.]*\)\.tar\.gz"$,\1,p' "$FORMULA")
 if [ "$version" != "$fversion" ]; then
-	echo "build.sh: fpl.rb has v$fversion, CMakeLists.txt project(fpl VERSION $version)" >&2
+	echo "build.sh: HomebrewFormula/fpl.rb has v$fversion, CMakeLists.txt project(fpl VERSION $version)" >&2
 	exit 1
 fi
 
@@ -44,7 +45,7 @@ formula=$(brew --repository "$TAP")/Formula/fpl.rb
 mkdir -p "$(dirname "$formula")"
 sed -e "s,^  url \".*/tags/v$version\.tar\.gz\"$,  url \"file://$tarball\"," \
 	-e "s,^  sha256 \"0*\"$,  sha256 \"$sha\"," \
-	-e "/^  head /d" "$HERE/fpl.rb" >"$formula"
+	-e "/^  head /d" "$FORMULA" >"$formula"
 grep -q "file://$tarball" "$formula" && grep -q "$sha" "$formula" ||
 	{ echo "build.sh: could not point $formula at $tarball" >&2; exit 1; }
 
