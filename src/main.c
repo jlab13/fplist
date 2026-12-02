@@ -54,7 +54,7 @@ static int list_ports(void) {
 	serial_port_info_t p[DETECT_MAX];
 	int n = serial_enumerate(p, DETECT_MAX);
 	if (n == 0)
-		fputs(_("No ttyACM/ttyUSB ports found.\n"), stdout);
+		fputs(_("No USB serial ports found.\n"), stdout);
 	for (int i = 0; i < n; i++) {
 		int baud;
 		bool bl;

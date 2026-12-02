@@ -303,7 +303,7 @@ void ps_assign_groups(paramset_t *ps, bool ardupilot) {
 	int *idx = xmalloc((size_t)ps->n * sizeof *idx);
 	for (int i = 0; i < ps->n; i++)
 		idx[i] = i;
-	qsort_r(idx, (size_t)ps->n, sizeof *idx, cmp_group, ps);
+	sort_r(idx, (size_t)ps->n, sizeof *idx, cmp_group, ps);
 	for (int i = 0; i < ps->n;) {
 		int j = i + 1;
 		while (j < ps->n && strcmp(ps->v[idx[j]].group, ps->v[idx[i]].group) == 0)

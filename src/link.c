@@ -13,6 +13,9 @@
 #include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <IOKit/serial/ioss.h>
+#endif
 
 #include "util.h"
 
@@ -171,6 +174,24 @@ static speed_t baud_to_speed(int baud) {
 	}
 }
 
+/* A non-blocking close-on-exec socket. macOS has no SOCK_NONBLOCK / SOCK_CLOEXEC: fcntl there. */
+static int socket_nb(int type) {
+#ifdef SOCK_NONBLOCK
+	return socket(AF_INET, type | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+#else
+	int fd = socket(AF_INET, type, 0);
+	if (fd < 0)
+		return -1;
+	if (fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) < 0 || fcntl(fd, F_SETFD, FD_CLOEXEC) < 0) {
+		int e = errno;
+		close(fd);
+		errno = e;
+		return -1;
+	}
+	return fd;
+#endif
+}
+
 static bool fail(link_t *l, const char *what) {
 	snprintf(l->err, sizeof l->err, "%s: %s", what, strerror(errno));
 	if (l->fd >= 0)
@@ -181,6 +202,12 @@ static bool fail(link_t *l, const char *what) {
 
 static bool open_serial(link_t *l) {
 	speed_t sp = baud_to_speed(l->spec.baud);
+#ifdef __APPLE__
+	/* termios of macOS ends at 230400: a higher rate is set by IOSSIOSPEED after tcsetattr */
+	bool ioss = !sp && l->spec.baud > 230400;
+	if (ioss)
+		sp = B230400;
+#endif
 	if (!sp) {
 		snprintf(l->err, sizeof l->err, "unsupported baud rate %d", l->spec.baud);
 		return false;
@@ -203,6 +230,14 @@ static bool open_serial(link_t *l) {
 	cfsetospeed(&t, sp);
 	if (tcsetattr(l->fd, TCSANOW, &t) < 0)
 		return fail(l, "tcsetattr");
+#ifdef __APPLE__
+	if (ioss) {
+		speed_t rate = (speed_t)l->spec.baud;
+		/* ENOTTY: a port without a rate (a pty), as on Linux, where it takes any */
+		if (ioctl(l->fd, IOSSIOSPEED, &rate) < 0 && errno != ENOTTY)
+			return fail(l, "IOSSIOSPEED");
+	}
+#endif
 	tcflush(l->fd, TCIOFLUSH);
 	return true;
 }
@@ -229,7 +264,7 @@ static bool open_udp(link_t *l) {
 	socklen_t salen;
 	if (!resolve(l, SOCK_DGRAM, &sa, &salen))
 		return false;
-	l->fd = socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+	l->fd = socket_nb(SOCK_DGRAM);
 	if (l->fd < 0)
 		return fail(l, "socket");
 	if (l->spec.kind == LINK_UDP_IN) {
@@ -250,7 +285,7 @@ static bool open_tcp(link_t *l) {
 	socklen_t salen;
 	if (!resolve(l, SOCK_STREAM, &sa, &salen))
 		return false;
-	l->fd = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+	l->fd = socket_nb(SOCK_STREAM);
 	if (l->fd < 0)
 		return fail(l, "socket");
 	int one = 1;

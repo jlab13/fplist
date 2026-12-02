@@ -283,7 +283,7 @@ static void dump_params(app_t *a) {
 	int *idx = xmalloc((size_t)MAX(a->ps.n, 1) * sizeof *idx);
 	for (int i = 0; i < a->ps.n; i++)
 		idx[i] = i;
-	qsort_r(idx, (size_t)a->ps.n, sizeof *idx, cmp_name, &a->ps);
+	sort_r(idx, (size_t)a->ps.n, sizeof *idx, cmp_name, &a->ps);
 	printf("Command\tValue\tUnits\tOptions\tDesc\tFav\n");
 	for (int k = 0; k < a->ps.n; k++) {
 		const param_t *p = &a->ps.v[idx[k]];

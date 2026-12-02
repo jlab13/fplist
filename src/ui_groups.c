@@ -68,7 +68,7 @@ static void build_entries(app_t *a) {
 	for (int i = 0; i < ps->n; i++)
 		if (ps->v[i].have_value && ps->v[i].category)
 			idx[n++] = i;
-	qsort_r(idx, (size_t)n, sizeof *idx, cmp_param_group, ps);
+	sort_r(idx, (size_t)n, sizeof *idx, cmp_param_group, ps);
 
 	ui_group_entry_t *all = push(u);
 	all->kind			  = GE_ALL;

@@ -19,6 +19,10 @@
 /* Monotonic seconds. */
 double now_s(void);
 
+/* qsort with a context, the comparator takes it last (glibc order). macOS and the BSDs have
+ * qsort_r with the context first, in the comparator too: this wraps both. */
+void sort_r(void *base, size_t n, size_t size, int (*cmp)(const void *, const void *, void *), void *ctx);
+
 /* Bounded copy, always NUL-terminates (dst_size > 0). Returns strlen(src). */
 size_t xstrlcpy(char *dst, const char *src, size_t dst_size);
 /* strdup that aborts on OOM; NULL in -> NULL out. */
@@ -40,6 +44,9 @@ bool mkdir_p(const char *path);
 /* Find a bundled data file (relative path, e.g. "px4/x.ts"): $FPL_DATADIR,
  * then <exe dir>/data (build tree), then the install prefix. */
 bool find_data_file(const char *rel, char *out, size_t n);
+/* The directory of the running executable (symlinks resolved): Linux /proc/self/exe,
+ * macOS _NSGetExecutablePath. False if unknown. */
+bool exe_dir(char *out, size_t n);
 /* Expand a leading "~/" using $HOME. */
 void path_expand_home(const char *in, char *out, size_t n);
 

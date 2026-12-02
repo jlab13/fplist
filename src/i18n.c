@@ -24,16 +24,10 @@ void i18n_init(void) {
 	if (!dir || !*dir) {
 		/* running from the build tree: catalogs are built into <exe dir>/locale */
 		char exe[PATH_MAX];
-		ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
-		if (n > 0) {
-			exe[n]		= '\0';
-			char *slash = strrchr(exe, '/');
-			if (slash) {
-				*slash = '\0';
-				snprintf(exe_locale, sizeof exe_locale, "%s/locale", exe);
-				if (is_dir(exe_locale))
-					dir = exe_locale;
-			}
+		if (exe_dir(exe, sizeof exe)) {
+			snprintf(exe_locale, sizeof exe_locale, "%s/locale", exe);
+			if (is_dir(exe_locale))
+				dir = exe_locale;
 		}
 	}
 	if (!dir || !*dir)

@@ -16,6 +16,8 @@ The table has the same columns as Mission Planner's "Full Parameter List":
 
 Requirements: CMake ≥ 3.20, a C compiler, `pkg-config`, `libcurl`, `expat`, `ncursesw`,
 `libunistring`, `zlib` (on Arch: `pacman -S curl expat ncurses libunistring zlib`).
+On macOS the libraries are those of Homebrew: `brew install cmake pkgconf gettext cjson notcurses`
+(curl and expat come with macOS).
 
 ```sh
 cmake -S . -B build
@@ -83,12 +85,30 @@ sudo pacman -U dist/arch/fpl-0.1.0-1-x86_64.pkg.tar.zst
 The checksum of the release tarball is `SKIP` until the release the package is published for
 (then `updpkgsums`); `pkgver` has to equal `project()` of `CMakeLists.txt`.
 
+### macOS (Homebrew)
+
+`tools/pkg/homebrew/fpl.rb` is a Homebrew formula: notcurses, cJSON and gettext from homebrew/core,
+curl and expat of macOS, MAVLink as a resource of the formula. `tools/pkg/homebrew/build.sh` builds it from
+the working tree in a local tap (`local/fpl`), installs it and runs `brew test` and `brew linkage`:
+
+```sh
+tools/pkg/homebrew/build.sh
+fpl
+HOMEBREW_NO_AUTOREMOVE=1 brew uninstall fpl && brew untap local/fpl   # to remove it
+```
+
+v0.1.0 does not build on macOS, so the `sha256` of the formula is a placeholder until the first release
+with macOS support (then the url of its tag and `curl -sL <url> | shasum -a 256`); the version in the url
+has to equal `project()` of `CMakeLists.txt`. Until then `brew install --HEAD` builds master.
+
 ### CI and releases
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
 
 - `clang-format` 23.1.3 check;
 - an ASan build with `-Werror` on Ubuntu 24.04 and the smoke test `tools/ci/smoke.sh`;
+- the same on macOS (Apple Silicon) with the Homebrew libraries, then the Homebrew formula via
+  `tools/pkg/homebrew/build.sh`;
 - deb and rpm for amd64 and arm64 (native ARM runner, no QEMU) via `tools/pkg/build.sh`, then
   `tools/pkg/install-test.sh`: they install and start on Debian 13, Ubuntu 24.04 and 26.04 (deb) and on
   Fedora, AlmaLinux 10, openSUSE Leap 16.0 and Tumbleweed (rpm). The packages are kept as artifacts of
@@ -110,6 +130,7 @@ otherwise there is no release.
 fpl                          # auto-detect
 fpl /dev/ttyACM0             # USB (the baud rate doesn't matter for CDC)
 fpl /dev/ttyUSB0:57600       # telemetry radio
+fpl /dev/cu.usbmodem01       # macOS: USB (the cu.* device, not tty.*)
 fpl udp:14550                # listen on UDP (PX4 SITL, companion computer, ESP telemetry)
 fpl udpout:192.168.4.1:14550 # send to a given address
 fpl tcp:127.0.0.1:5760       # ArduPilot SITL
@@ -123,7 +144,8 @@ More options: `fpl --help`.
 
 Like QGroundControl's `LinkManager`:
 
-- **USB**: `ttyACM*`/`ttyUSB*` are enumerated through sysfs and classified by USB VID/PID
+- **USB**: `ttyACM*`/`ttyUSB*` are enumerated through sysfs (on macOS: the `/dev/cu.*` ports of USB
+  devices, through IOKit; `cu.usbmodem*` there is what `ttyACM*` is on Linux) and classified by USB VID/PID
   (3DR/PX4, ArduPilot ChibiOS `1209:5740/5741`, CubePilot, Holybro, CUAV, ARK, NXP, STM32 VCP,
   SiK radios on FTDI/CP210x). Unknown `ttyACM*` ports are tried too, unknown USB-UARTs (`ttyUSB*`) are not.
   Ports in bootloader mode are skipped, and a port is given 1 s after it appears.
@@ -321,6 +343,7 @@ tools/fakevehicle.c
 tools/px4-translate/, tools/ardupilot-translate/   how the metadata translations were made
 tools/pkg/        deb and rpm builds in containers, install test
 tools/pkg/arch/   PKGBUILD for Arch Linux, local build with makepkg
+tools/pkg/homebrew/ Homebrew formula for macOS, local build in a tap
 tools/ci/smoke.sh smoke test against fakevehicle
 .github/workflows/ CI and releases
 ```
@@ -329,7 +352,7 @@ tools/ci/smoke.sh smoke test against fakevehicle
 
 - PX4: metadata comes from QGC master, not from the vehicle itself (component metadata over MAVFTP is not
   implemented yet).
-- Serial ports are enumerated on Linux only (sysfs); the transport code itself is POSIX.
+- Serial ports are enumerated on Linux (sysfs) and macOS (IOKit); the transport code itself is POSIX.
 - notcurses waits for the terminal's reply to a DA1 query, so it doesn't start inside a *detached* tmux with no
   client. It works in a normal terminal and in tmux with an attached client.
 

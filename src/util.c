@@ -2,6 +2,7 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <limits.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -11,11 +12,35 @@
 #include <time.h>
 #include <unistd.h>
 #include <wchar.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
 
 double now_s(void) {
 	struct timespec ts;
 	clock_gettime(CLOCK_MONOTONIC, &ts);
 	return (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
+}
+
+#ifdef __APPLE__
+typedef struct {
+	int (*cmp)(const void *, const void *, void *);
+	void *ctx;
+} sort_thunk_t;
+
+static int sort_thunk(void *t, const void *a, const void *b) {
+	const sort_thunk_t *s = t;
+	return s->cmp(a, b, s->ctx);
+}
+#endif
+
+void sort_r(void *base, size_t n, size_t size, int (*cmp)(const void *, const void *, void *), void *ctx) {
+#ifdef __APPLE__
+	sort_thunk_t t = {cmp, ctx};
+	qsort_r(base, n, size, &t, sort_thunk);
+#else
+	qsort_r(base, n, size, cmp, ctx);
+#endif
 }
 
 size_t xstrlcpy(char *dst, const char *src, size_t dst_size) {
@@ -135,6 +160,27 @@ bool path_cache_dir(char *out, size_t n) { return xdg_dir("XDG_CACHE_HOME", ".ca
 
 bool path_config_dir(char *out, size_t n) { return xdg_dir("XDG_CONFIG_HOME", ".config", out, n); }
 
+bool exe_dir(char *out, size_t n) {
+	char exe[PATH_MAX];
+#ifdef __APPLE__
+	char raw[PATH_MAX];
+	uint32_t size = sizeof raw;
+	if (_NSGetExecutablePath(raw, &size) != 0 || !realpath(raw, exe))
+		return false;
+#else
+	ssize_t len = readlink("/proc/self/exe", exe, sizeof exe - 1);
+	if (len <= 0)
+		return false;
+	exe[len] = '\0';
+#endif
+	char *slash = strrchr(exe, '/');
+	if (!slash)
+		return false;
+	*slash = '\0';
+	xstrlcpy(out, exe, n);
+	return true;
+}
+
 bool find_data_file(const char *rel, char *out, size_t n) {
 	struct stat st;
 	const char *env = getenv("FPL_DATADIR");
@@ -143,17 +189,11 @@ bool find_data_file(const char *rel, char *out, size_t n) {
 		if (stat(out, &st) == 0)
 			return true;
 	}
-	char exe[1024];
-	ssize_t len = readlink("/proc/self/exe", exe, sizeof exe - 1);
-	if (len > 0) {
-		exe[len]	= '\0';
-		char *slash = strrchr(exe, '/');
-		if (slash) {
-			*slash = '\0';
-			snprintf(out, n, "%s/data/%s", exe, rel);
-			if (stat(out, &st) == 0)
-				return true;
-		}
+	char exe[PATH_MAX];
+	if (exe_dir(exe, sizeof exe)) {
+		snprintf(out, n, "%s/data/%s", exe, rel);
+		if (stat(out, &st) == 0)
+			return true;
 	}
 #ifdef FPL_DATADIR
 	snprintf(out, n, "%s/%s", FPL_DATADIR, rel);

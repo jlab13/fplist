@@ -16,6 +16,8 @@
 
 Потрібні: CMake ≥ 3.20, C-компілятор, `pkg-config`, `libcurl`, `expat`, `ncursesw`,
 `libunistring`, `zlib` (на Arch: `pacman -S curl expat ncurses libunistring zlib`).
+На macOS бібліотеки з Homebrew: `brew install cmake pkgconf gettext cjson notcurses`
+(curl і expat є в самій macOS).
 
 ```sh
 cmake -S . -B build
@@ -82,12 +84,30 @@ sudo pacman -U dist/arch/fpl-0.1.0-1-x86_64.pkg.tar.zst
 Контрольна сума релізного архіву — `SKIP` до релізу, з яким пакет публікуватиметься (тоді
 `updpkgsums`); `pkgver` має дорівнювати `project()` у `CMakeLists.txt`.
 
+### macOS (Homebrew)
+
+`tools/pkg/homebrew/fpl.rb` — формула Homebrew: notcurses, cJSON і gettext з homebrew/core, curl і expat
+з macOS, MAVLink — ресурс формули. `tools/pkg/homebrew/build.sh` збирає її з робочого дерева в локальному
+tap (`local/fpl`), встановлює і запускає `brew test` та `brew linkage`:
+
+```sh
+tools/pkg/homebrew/build.sh
+fpl
+HOMEBREW_NO_AUTOREMOVE=1 brew uninstall fpl && brew untap local/fpl   # щоб видалити
+```
+
+v0.1.0 на macOS не збирається, тому `sha256` у формулі — заглушка до першого релізу з підтримкою macOS
+(тоді url його тегу і `curl -sL <url> | shasum -a 256`); версія в url має дорівнювати `project()` у
+`CMakeLists.txt`. До того `brew install --HEAD` збирає master.
+
 ### CI і релізи
 
 GitHub Actions (`.github/workflows/ci.yml`) запускається на кожен push і pull request:
 
 - перевірка форматування `clang-format` 23.1.3;
 - ASan-збірка з `-Werror` на Ubuntu 24.04 і smoke-тест `tools/ci/smoke.sh`;
+- те саме на macOS (Apple Silicon) з бібліотеками Homebrew, а потім формула Homebrew через
+  `tools/pkg/homebrew/build.sh`;
 - deb і rpm для amd64 і arm64 (на справжньому ARM-раннері, без QEMU) через `tools/pkg/build.sh`, а потім
   `tools/pkg/install-test.sh`: пакети ставляться й запускаються на Debian 13, Ubuntu 24.04 і 26.04 (deb) та
   на Fedora, AlmaLinux 10, openSUSE Leap 16.0 і Tumbleweed (rpm). Пакети зберігаються як артефакти
@@ -108,6 +128,7 @@ git tag v0.2.0 && git push origin v0.2.0
 fpl                          # автопошук
 fpl /dev/ttyACM0             # USB (швидкість для CDC не важлива)
 fpl /dev/ttyUSB0:57600       # телеметрійний радіомодем
+fpl /dev/cu.usbmodem01       # macOS: USB (пристрій cu.*, не tty.*)
 fpl udp:14550                # слухати UDP (PX4 SITL, companion, ESP-телеметрія)
 fpl udpout:192.168.4.1:14550 # надсилати на конкретну адресу
 fpl tcp:127.0.0.1:5760       # ArduPilot SITL
@@ -121,7 +142,8 @@ fpl --dump > params.tsv      # без UI: вивантажити парамет�
 
 Як `LinkManager` у QGroundControl:
 
-- **USB**: перебір `ttyACM*`/`ttyUSB*` через sysfs, класифікація за USB VID/PID
+- **USB**: перебір `ttyACM*`/`ttyUSB*` через sysfs (на macOS — порти `/dev/cu.*` USB-пристроїв через
+  IOKit; `cu.usbmodem*` там те саме, що `ttyACM*` у Linux), класифікація за USB VID/PID
   (3DR/PX4, ArduPilot ChibiOS `1209:5740/5741`, CubePilot, Holybro, CUAV, ARK, NXP, STM32 VCP,
   SiK-радіо на FTDI/CP210x). Невідомі `ttyACM*` теж пробуються, невідомі USB-UART (`ttyUSB*`) ні.
   Порти в режимі бутлоадера пропускаються; після появи порту витримується 1 с.
@@ -315,6 +337,7 @@ tools/fakevehicle.c
 tools/px4-translate/, tools/ardupilot-translate/   як згенеровано переклади метаданих
 tools/pkg/        збірка deb і rpm у контейнерах, тест встановлення
 tools/pkg/arch/   PKGBUILD для Arch Linux, локальна збірка makepkg
+tools/pkg/homebrew/ формула Homebrew для macOS, локальна збірка в tap
 tools/ci/smoke.sh smoke-тест проти fakevehicle
 .github/workflows/ CI і релізи
 ```
@@ -322,7 +345,7 @@ tools/ci/smoke.sh smoke-тест проти fakevehicle
 ## Обмеження / що далі
 
 - PX4: метадані з master QGC, а не з самого апарата (component metadata через MAVFTP поки не реалізовано).
-- Серійні порти перебираються лише в Linux (sysfs); сам код транспорту POSIX.
+- Серійні порти перебираються в Linux (sysfs) і macOS (IOKit); сам код транспорту POSIX.
 - notcurses чекає відповіді терміналу на запит DA1, тому всередині *detached* tmux без клієнта не стартує.
   У звичайному терміналі та в tmux із підключеним клієнтом працює.
 

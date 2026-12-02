@@ -91,7 +91,7 @@ void ui_view_rebuild(app_t *a) {
 	}
 	sort_ctx_t sc = {ps, u->search.buf};
 	if (u->nview > 1)
-		qsort_r(u->view, (size_t)u->nview, sizeof *u->view, cmp_view, &sc);
+		sort_r(u->view, (size_t)u->nview, sizeof *u->view, cmp_view, &sc);
 
 	u->sel = CLAMP(u->sel, 0, MAX(u->nview - 1, 0));
 	if (!u->user_moved) {

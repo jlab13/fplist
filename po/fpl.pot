@@ -213,7 +213,7 @@ msgid ""
 msgstr ""
 
 #: src/main.c:57
-msgid "No ttyACM/ttyUSB ports found.\n"
+msgid "No USB serial ports found.\n"
 msgstr ""
 
 #: src/main.c:63

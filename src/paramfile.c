@@ -27,7 +27,7 @@ bool paramfile_save(const paramset_t *ps, const char *path, const char *header, 
 	for (int i = 0; i < ps->n; i++)
 		if (ps->v[i].have_value)
 			idx[n++] = i;
-	qsort_r(idx, (size_t)n, sizeof *idx, cmp_idx, (void *)ps);
+	sort_r(idx, (size_t)n, sizeof *idx, cmp_idx, (void *)ps);
 	if (header && *header)
 		fprintf(f, "#NOTE: %s\n", header);
 	for (int k = 0; k < n; k++) {

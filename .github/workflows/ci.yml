@@ -1,5 +1,6 @@
-# CI on every push and pull request: formatting, an ASan build with the smoke test, and the
-# packages (deb and rpm, amd64 and arm64) with an install test on the systems they are for.
+# CI on every push and pull request: formatting, an ASan build with the smoke test (Linux and
+# macOS), the packages (deb and rpm, amd64 and arm64) with an install test on the systems they
+# are for, and the Homebrew formula of macOS.
 # A tag v<version> also publishes a GitHub release with the packages, once all of that passed:
 #
 #   (raise project(fpl VERSION ...) in CMakeLists.txt, commit)
@@ -49,6 +50,23 @@ jobs:
       - run: cmake --build build -j"$(nproc)"
       - run: tools/ci/smoke.sh build
 
+  # macOS (Apple Silicon): the same ASan build and smoke test with the Homebrew libraries, then
+  # the Homebrew formula from the working tree, installed and tested (brew test, brew linkage)
+  macos:
+    name: macOS build + ASan smoke test + Homebrew
+    runs-on: macos-latest
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v7
+      - name: dependencies
+        run: brew install cmake pkgconf gettext cjson notcurses
+      - run: cmake -S . -B build -DFPL_ASAN=ON -DCMAKE_C_FLAGS=-Werror
+      - run: cmake --build build -j"$(sysctl -n hw.ncpu)"
+      - run: tools/ci/smoke.sh build
+      - run: tools/pkg/homebrew/build.sh
+
   package:
     name: ${{ matrix.format }} ${{ matrix.arch }}
     strategy:
@@ -76,7 +94,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [format, build, package]
+    needs: [format, build, macos, package]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

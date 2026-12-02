@@ -11,12 +11,87 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <CoreFoundation/CoreFoundation.h>
+#include <IOKit/IOKitLib.h>
+#include <IOKit/serial/IOSerialKeys.h>
+#endif
 
 #include "i18n.h"
 #include "util.h"
 
 /* ------------------------------------------------------------------------ */
-/* serial port enumeration (Linux sysfs)                                      */
+/* serial port enumeration: Linux sysfs, macOS IOKit                         */
+
+static int cmp_port(const void *a, const void *b) {
+	return strcmp(((const serial_port_info_t *)a)->dev, ((const serial_port_info_t *)b)->dev);
+}
+
+#ifdef __APPLE__
+
+static bool reg_string(io_object_t o, const char *key, char *out, size_t n) {
+	CFStringRef k = CFStringCreateWithCString(NULL, key, kCFStringEncodingUTF8);
+	CFTypeRef v	  = IORegistryEntrySearchCFProperty(o, kIOServicePlane, k, NULL, kIORegistryIterateRecursively | kIORegistryIterateParents);
+	CFRelease(k);
+	bool ok = v && CFGetTypeID(v) == CFStringGetTypeID() && CFStringGetCString((CFStringRef)v, out, (CFIndex)n, kCFStringEncodingUTF8);
+	if (v)
+		CFRelease(v);
+	return ok;
+}
+
+static bool reg_u16(io_object_t o, const char *key, uint16_t *out) {
+	CFStringRef k = CFStringCreateWithCString(NULL, key, kCFStringEncodingUTF8);
+	CFTypeRef v	  = IORegistryEntrySearchCFProperty(o, kIOServicePlane, k, NULL, kIORegistryIterateRecursively | kIORegistryIterateParents);
+	CFRelease(k);
+	int i	= 0;
+	bool ok = v && CFGetTypeID(v) == CFNumberGetTypeID() && CFNumberGetValue((CFNumberRef)v, kCFNumberIntType, &i);
+	if (v)
+		CFRelease(v);
+	if (ok)
+		*out = (uint16_t)i;
+	return ok;
+}
+
+/* The serial ports of IOKit whose ancestor is a USB device (idVendor): /dev/cu.usbmodem* (CDC-ACM),
+ * /dev/cu.usbserial-* (FTDI), /dev/cu.SLAB_USBtoUART* (CP210x)... The cu (callout) device, not tty:
+ * opening tty.* waits for DCD. */
+int serial_enumerate(serial_port_info_t *out, int max) {
+	CFMutableDictionaryRef match = IOServiceMatching(kIOSerialBSDServiceValue);
+	if (!match)
+		return 0;
+	CFDictionarySetValue(match, CFSTR(kIOSerialBSDTypeKey), CFSTR(kIOSerialBSDAllTypes));
+	io_iterator_t it;
+	/* MACH_PORT_NULL: the default main port (kIOMainPortDefault, kIOMasterPortDefault before 12) */
+	if (IOServiceGetMatchingServices(MACH_PORT_NULL, match, &it) != KERN_SUCCESS)
+		return 0;
+	int n = 0;
+	io_object_t o;
+	while ((o = IOIteratorNext(it))) {
+		if (n >= max) {
+			IOObjectRelease(o);
+			continue;
+		}
+		serial_port_info_t *p = &out[n];
+		memset(p, 0, sizeof *p);
+		if (reg_string(o, kIOCalloutDeviceKey, p->dev, sizeof p->dev) && reg_u16(o, "idVendor", &p->vid)) {
+			p->usb = true;
+			reg_u16(o, "idProduct", &p->pid);
+			if (!reg_string(o, "USB Vendor Name", p->manufacturer, sizeof p->manufacturer))
+				reg_string(o, "kUSBVendorString", p->manufacturer, sizeof p->manufacturer);
+			if (!reg_string(o, "USB Product Name", p->product, sizeof p->product))
+				reg_string(o, "kUSBProductString", p->product, sizeof p->product);
+			n++;
+		}
+		IOObjectRelease(o);
+	}
+	IOObjectRelease(it);
+	qsort(out, (size_t)n, sizeof *out, cmp_port);
+	return n;
+}
+
+bool serial_is_acm(const char *dev) { return strncmp(dev, "/dev/cu.usbmodem", 16) == 0; }
+
+#else
 
 static bool read_line_file(const char *path, char *out, size_t n) {
 	FILE *f = fopen(path, "r");
@@ -29,10 +104,6 @@ static bool read_line_file(const char *path, char *out, size_t n) {
 		memmove(out, t, strlen(t) + 1);
 	}
 	return ok;
-}
-
-static int cmp_port(const void *a, const void *b) {
-	return strcmp(((const serial_port_info_t *)a)->dev, ((const serial_port_info_t *)b)->dev);
 }
 
 int serial_enumerate(serial_port_info_t *out, int max) {
@@ -78,6 +149,10 @@ int serial_enumerate(serial_port_info_t *out, int max) {
 	qsort(out, (size_t)n, sizeof *out, cmp_port);
 	return n;
 }
+
+bool serial_is_acm(const char *dev) { return strncmp(dev, "/dev/ttyACM", 11) == 0; }
+
+#endif
 
 static bool has_word_bl(const char *s) {
 	if (str_icontains(s, "bootloader"))
@@ -230,7 +305,7 @@ static void scan_serial(detector_t *d, double now) {
 		bool bl;
 		char what[160];
 		cand_kind_t kind = serial_classify(&ports[k], &baud, &bl, what, sizeof what);
-		bool acm		 = strncmp(ports[k].dev, "/dev/ttyACM", 11) == 0;
+		bool acm		 = serial_is_acm(ports[k].dev);
 		if (kind == CAND_SERIAL_OTHER && !acm)
 			continue; /* random USB-UART: don't poke it (QGC doesn't either) */
 		if (ports[k].vid == 0x1546)

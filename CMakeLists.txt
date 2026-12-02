@@ -86,6 +86,10 @@ target_compile_options(fpl PRIVATE -Wall -Wextra -Wshadow -Wno-unused-parameter
   -Wno-address-of-packed-member -Wno-format-truncation)
 target_link_libraries(fpl PRIVATE mavlink fpl_cjson fpl_notcurses
   PkgConfig::EXPAT PkgConfig::CURL Threads::Threads m)
+if(APPLE)
+  # serial port enumeration (src/detect.c): IOKit registry, CoreFoundation strings
+  target_link_libraries(fpl PRIVATE "-framework IOKit" "-framework CoreFoundation")
+endif()
 
 # --- bundled data (machine translations of PX4 metadata) ---------------------
 # Copied to <build>/data so the binary finds it when run from the build tree.
@@ -114,7 +118,7 @@ target_compile_definitions(fakevehicle PRIVATE _GNU_SOURCE)
 target_include_directories(fakevehicle PRIVATE src)
 target_compile_options(fakevehicle PRIVATE -Wall -Wextra -Wno-unused-parameter
   -Wno-address-of-packed-member)
-target_link_libraries(fakevehicle PRIVATE mavlink m util)
+target_link_libraries(fakevehicle PRIVATE mavlink m)
 
 if(FPL_ASAN)
   foreach(t fpl fakevehicle)

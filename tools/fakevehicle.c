@@ -21,7 +21,6 @@
 #include <math.h>
 #include <netinet/in.h>
 #include <poll.h>
-#include <pty.h>
 #include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -630,10 +629,11 @@ int main(int argc, char **argv) {
 	signal(SIGPIPE, SIG_IGN);
 
 	if (use_pty) {
-		int master;
-		char name[128];
-		if (openpty(&master, &pty_slave, name, NULL, NULL) < 0) {
-			perror("openpty");
+		/* POSIX rather than openpty(): <pty.h> is Linux only, <util.h> of macOS clashes with src/util.h */
+		int master		 = posix_openpt(O_RDWR | O_NOCTTY);
+		const char *name = master < 0 || grantpt(master) < 0 || unlockpt(master) < 0 ? NULL : ptsname(master);
+		if (!name || (pty_slave = open(name, O_RDWR | O_NOCTTY)) < 0) {
+			perror("pty");
 			return 1;
 		}
 		struct termios t;
@@ -658,7 +658,8 @@ int main(int argc, char **argv) {
 		udp_peer.sin_family = AF_INET;
 		udp_peer.sin_port	= htons(port);
 		inet_pton(AF_INET, host, &udp_peer.sin_addr);
-		fd = socket(AF_INET, SOCK_DGRAM | SOCK_NONBLOCK, 0);
+		fd = socket(AF_INET, SOCK_DGRAM, 0);
+		fcntl(fd, F_SETFL, O_NONBLOCK);
 	}
 	fprintf(stderr, "fakevehicle: %s, %d params, loss %d%%\n", px4 ? "PX4" : "ArduPilot", NP, loss_pct);
 

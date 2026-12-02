@@ -29,7 +29,7 @@ typedef enum {
 } cand_kind_t;
 
 typedef struct serial_port_info {
-	char dev[64]; /* /dev/ttyACM0 */
+	char dev[64]; /* /dev/ttyACM0, /dev/cu.usbmodem01 */
 	uint16_t vid, pid;
 	char manufacturer[64];
 	char product[64];
@@ -83,8 +83,10 @@ void detector_tick(detector_t *d, double now);
  * candidates are closed) and returns true. */
 bool detector_take(detector_t *d, link_t *out, mavlink_message_t *hb);
 
-/* Enumerate USB/serial ports (Linux sysfs). Returns count. */
+/* Enumerate USB serial ports (Linux sysfs, macOS IOKit). Returns count. */
 int serial_enumerate(serial_port_info_t *out, int max);
+/* A CDC-ACM port: /dev/ttyACM* (Linux), /dev/cu.usbmodem* (macOS). */
+bool serial_is_acm(const char *dev);
 /* Classification used by auto-connect. Returns a description in `what`. */
 cand_kind_t serial_classify(const serial_port_info_t *p, int *baud, bool *bootloader, char *what, size_t n);
 
