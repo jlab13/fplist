@@ -1,0 +1,262 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1109" height="612" viewBox="0 0 1108.8 612.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14">
+<rect width="100%" height="100%" rx="6" fill="#1c1f26"/>
+<rect x="0.0" y="0.0" width="1016.7" height="17.3" fill="#1b5e20"/>
+<text x="8.4" y="13.3" textLength="764.4" lengthAdjust="spacingAndGlyphs" fill="#ffffff" font-weight="bold" xml:space="preserve">fpl  │  ArduPilot Квадрокоптер 4.5.7  │  sys 1  │  tcp:127.0.0.1:25760  │  Параметрів: 1076</text>
+<rect x="1016.4" y="0.0" width="92.7" height="17.3" fill="#1b5e20"/>
+<text x="1024.8" y="13.3" textLength="75.6" lengthAdjust="spacingAndGlyphs" fill="#b9f6ca" font-weight="bold" xml:space="preserve">● ЗВ&#x27;ЯЗОК</text>
+<rect x="0.0" y="17.0" width="134.7" height="17.3" fill="#333333"/>
+<text x="0.0" y="30.3" textLength="84.0" lengthAdjust="spacingAndGlyphs" fill="#e8e8e8" font-weight="bold" xml:space="preserve">Параметр ▲</text>
+<rect x="134.4" y="17.0" width="8.7" height="17.3" fill="#333333"/>
+<text x="134.4" y="30.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="142.8" y="17.0" width="101.1" height="17.3" fill="#333333"/>
+<text x="142.8" y="30.3" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e8e8e8" font-weight="bold" xml:space="preserve">Значення</text>
+<rect x="243.6" y="17.0" width="8.7" height="17.3" fill="#333333"/>
+<text x="243.6" y="30.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="252.0" y="17.0" width="67.5" height="17.3" fill="#333333"/>
+<text x="252.0" y="30.3" textLength="58.8" lengthAdjust="spacingAndGlyphs" fill="#e8e8e8" font-weight="bold" xml:space="preserve">Одиниці</text>
+<rect x="319.2" y="17.0" width="8.7" height="17.3" fill="#333333"/>
+<text x="319.2" y="30.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="327.6" y="17.0" width="218.7" height="17.3" fill="#333333"/>
+<text x="327.6" y="30.3" textLength="67.2" lengthAdjust="spacingAndGlyphs" fill="#e8e8e8" font-weight="bold" xml:space="preserve">Варіанти</text>
+<rect x="546.0" y="17.0" width="8.7" height="17.3" fill="#333333"/>
+<text x="546.0" y="30.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="554.4" y="17.0" width="512.7" height="17.3" fill="#333333"/>
+<text x="554.4" y="30.3" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#e8e8e8" font-weight="bold" xml:space="preserve">Опис</text>
+<rect x="1066.8" y="17.0" width="8.7" height="17.3" fill="#333333"/>
+<text x="1066.8" y="30.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="1075.2" y="17.0" width="33.9" height="17.3" fill="#333333"/>
+<text x="1075.2" y="30.3" textLength="25.2" lengthAdjust="spacingAndGlyphs" fill="#e8e8e8" font-weight="bold" xml:space="preserve">Обр</text>
+<rect x="0.0" y="34.0" width="134.7" height="17.3" fill="#264f78"/>
+<text x="0.0" y="47.3" textLength="92.4" lengthAdjust="spacingAndGlyphs" fill="#d0d0d0" xml:space="preserve">LOG_BITMASK</text>
+<rect x="134.4" y="34.0" width="8.7" height="17.3" fill="#264f78"/>
+<text x="134.4" y="47.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="142.8" y="34.0" width="101.1" height="17.3" fill="#264f78"/>
+<text x="142.8" y="47.3" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#80cbc4" xml:space="preserve">180222</text>
+<rect x="243.6" y="34.0" width="8.7" height="17.3" fill="#264f78"/>
+<text x="243.6" y="47.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="252.0" y="34.0" width="67.5" height="17.3" fill="#264f78"/>
+<rect x="319.2" y="34.0" width="8.7" height="17.3" fill="#264f78"/>
+<text x="319.2" y="47.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="327.6" y="34.0" width="218.7" height="17.3" fill="#264f78"/>
+<text x="327.6" y="47.3" textLength="218.4" lengthAdjust="spacingAndGlyphs" fill="#b8b8b8" xml:space="preserve">Bitmask 0:Швидка орієнтаці</text>
+<rect x="546.0" y="34.0" width="8.7" height="17.3" fill="#264f78"/>
+<text x="546.0" y="47.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="554.4" y="34.0" width="512.7" height="17.3" fill="#264f78"/>
+<text x="554.4" y="47.3" textLength="512.4" lengthAdjust="spacingAndGlyphs" fill="#d0d0d0" xml:space="preserve">Бітова маска типів бортових журналів, які потрібно ввімкнути.</text>
+<rect x="1066.8" y="34.0" width="33.9" height="17.3" fill="#264f78"/>
+<text x="1066.8" y="47.3" textLength="33.6" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│[ ]</text>
+<rect x="1100.4" y="34.0" width="8.7" height="17.3" fill="#264f78"/>
+<text x="134.4" y="64.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="243.6" y="64.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="319.2" y="64.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="546.0" y="64.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="1066.8" y="64.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="81.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="243.6" y="81.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="319.2" y="81.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="546.0" y="81.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="1066.8" y="81.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="98.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="243.6" y="98.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="319.2" y="98.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="546.0" y="98.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="1066.8" y="98.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="115.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="102.0" width="17.1" height="17.3" fill="#202830"/>
+<text x="226.8" y="115.3" textLength="16.8" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">┌─</text>
+<rect x="243.6" y="102.0" width="302.7" height="17.3" fill="#202830"/>
+<text x="252.0" y="115.3" textLength="285.6" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" font-weight="bold" xml:space="preserve">LOG_BITMASK - Бітова маска журналу</text>
+<rect x="546.0" y="102.0" width="336.3" height="17.3" fill="#202830"/>
+<text x="546.0" y="115.3" textLength="336.0" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">───────────────────────────────────────┐</text>
+<text x="1066.8" y="115.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="132.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="119.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="132.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="119.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="132.3" textLength="210.0" lengthAdjust="spacingAndGlyphs" fill="#d0d0d0" xml:space="preserve">[ ]  0  Швидка орієнтація</text>
+<rect x="873.6" y="119.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="132.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="132.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="149.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="136.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="149.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="136.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="149.3" textLength="218.4" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x]  1  Середня орієнтація</text>
+<rect x="873.6" y="136.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="149.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="149.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="166.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="153.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="166.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="153.0" width="638.7" height="17.3" fill="#264f78"/>
+<text x="243.6" y="166.3" textLength="92.4" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x]  2  GPS</text>
+<rect x="873.6" y="153.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="166.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="166.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="183.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="170.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="183.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="170.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="183.3" textLength="252.0" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x]  3  Продуктивність системи</text>
+<rect x="873.6" y="170.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="183.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="183.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="200.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="187.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="200.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="187.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="200.3" textLength="252.0" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x]  4  Налаштування керування</text>
+<rect x="873.6" y="187.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="200.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="200.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="217.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="204.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="217.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="204.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="217.3" textLength="252.0" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x]  5  Налаштування навігації</text>
+<rect x="873.6" y="204.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="217.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="217.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="234.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="221.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="234.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="221.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="234.3" textLength="126.0" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x]  6  Вхід RC</text>
+<rect x="873.6" y="221.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="234.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="234.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="251.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="238.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="251.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="238.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="251.3" textLength="92.4" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x]  7  IMU</text>
+<rect x="873.6" y="238.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="251.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="251.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="268.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="255.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="268.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="255.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="268.3" textLength="176.4" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x]  8  Команди місії</text>
+<rect x="873.6" y="255.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="268.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="268.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="285.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="272.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="285.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="272.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="285.3" textLength="193.2" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x]  9  Монітор батареї</text>
+<rect x="873.6" y="272.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="285.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="285.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="302.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="289.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="302.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="289.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="302.3" textLength="134.4" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x] 10  Вихід RC</text>
+<rect x="873.6" y="289.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="302.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="302.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="319.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="306.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="319.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="306.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="319.3" textLength="184.8" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x] 11  Оптичний потік</text>
+<rect x="873.6" y="306.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="319.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="319.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="336.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="323.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="336.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="323.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="336.3" textLength="92.4" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x] 12  PID</text>
+<rect x="873.6" y="323.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="336.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="336.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="353.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="340.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="353.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="340.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="353.3" textLength="117.6" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x] 13  Компас</text>
+<rect x="873.6" y="340.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="353.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="353.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="370.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="357.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="370.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="357.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="370.3" textLength="117.6" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x] 15  Камера</text>
+<rect x="873.6" y="357.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="370.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="370.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="387.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="374.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="387.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="374.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="387.3" textLength="126.0" lengthAdjust="spacingAndGlyphs" fill="#ffd54f" xml:space="preserve">[x] 17  Двигуни</text>
+<rect x="873.6" y="374.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="387.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="387.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="404.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="391.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="404.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="391.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="404.3" textLength="159.6" lengthAdjust="spacingAndGlyphs" fill="#d0d0d0" xml:space="preserve">[ ] 18  Швидкий IMU</text>
+<rect x="873.6" y="391.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="404.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="404.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="421.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="408.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="421.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="408.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="421.3" textLength="176.4" lengthAdjust="spacingAndGlyphs" fill="#d0d0d0" xml:space="preserve">[ ] 19  Сирі дані IMU</text>
+<rect x="873.6" y="408.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="421.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="421.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="438.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="425.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="438.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="425.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="438.3" textLength="218.4" lengthAdjust="spacingAndGlyphs" fill="#d0d0d0" xml:space="preserve">[ ] 20  Стабілізація відео</text>
+<rect x="873.6" y="425.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="438.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="438.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="455.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="442.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="455.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="442.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="455.3" textLength="487.2" lengthAdjust="spacingAndGlyphs" fill="#d0d0d0" xml:space="preserve">[ ] 21  Швидке логування гармонічного режекторного фільтра</text>
+<rect x="873.6" y="442.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="455.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="455.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<text x="134.4" y="472.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="226.8" y="459.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="472.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="459.0" width="638.7" height="17.3" fill="#202830"/>
+<rect x="873.6" y="459.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="472.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<text x="1066.8" y="472.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#5a5a5a" xml:space="preserve">│</text>
+<rect x="0.0" y="476.0" width="227.1" height="17.3" fill="#333333"/>
+<text x="8.4" y="489.3" textLength="218.4" lengthAdjust="spacingAndGlyphs" fill="#e8e8e8" font-weight="bold" xml:space="preserve">LOG_BITMASK - Бітова маска</text>
+<rect x="226.8" y="476.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="226.8" y="489.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="235.2" y="476.0" width="638.7" height="17.3" fill="#202830"/>
+<text x="243.6" y="489.3" textLength="630.0" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e" xml:space="preserve">значення = 180222   Space перемкнути · a усі · n жодного · Enter встановити</text>
+<rect x="873.6" y="476.0" width="8.7" height="17.3" fill="#202830"/>
+<text x="873.6" y="489.3" textLength="8.4" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">│</text>
+<rect x="882.0" y="476.0" width="227.1" height="17.3" fill="#333333"/>
+<text x="882.0" y="489.3" textLength="226.8" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e" xml:space="preserve">дартний · машинний переклад</text>
+<text x="8.4" y="506.3" textLength="218.4" lengthAdjust="spacingAndGlyphs" fill="#d0d0d0" font-weight="bold" xml:space="preserve">Значення: 180222 = Середня</text>
+<rect x="226.8" y="493.0" width="655.5" height="17.3" fill="#202830"/>
+<text x="226.8" y="506.3" textLength="655.2" lengthAdjust="spacingAndGlyphs" fill="#8bc34a" xml:space="preserve">└────────────────────────────────────────────────────────────────────────────┘</text>
+<text x="882.0" y="506.3" textLength="218.4" lengthAdjust="spacingAndGlyphs" fill="#d0d0d0" font-weight="bold" xml:space="preserve">ання навігації | Вхід RC |</text>
+<text x="8.4" y="523.3" textLength="1033.2" lengthAdjust="spacingAndGlyphs" fill="#d0d0d0" xml:space="preserve">Бітова маска типів бортових журналів, які потрібно ввімкнути. Значення є сумою всіх типів журналів, які потрібно зберігати.</text>
+<text x="8.4" y="540.3" textLength="663.6" lengthAdjust="spacingAndGlyphs" fill="#d0d0d0" xml:space="preserve">Зазвичай найкраще просто ввімкнути всі базові типи журналів, встановивши 65535.</text>
+<text x="8.4" y="557.3" textLength="1083.6" lengthAdjust="spacingAndGlyphs" fill="#b8b8b8" xml:space="preserve">Bitmask 0:Швидка орієнтація 1:Середня орієнтація 2:GPS 3:Продуктивність системи 4:Налаштування керування 5:Налаштування навігації</text>
+<text x="8.4" y="574.3" textLength="1075.2" lengthAdjust="spacingAndGlyphs" fill="#b8b8b8" xml:space="preserve">6:Вхід RC 7:IMU 8:Команди місії 9:Монітор батареї 10:Вихід RC 11:Оптичний потік 12:PID 13:Компас 15:Камера 17:Двигуни 18:Швидкий</text>
+<text x="8.4" y="591.3" textLength="806.4" lengthAdjust="spacingAndGlyphs" fill="#b8b8b8" xml:space="preserve">IMU 19:Сирі дані IMU 20:Стабілізація відео 21:Швидке логування гармонічного режекторного фільтра</text>
+<rect x="0.0" y="595.0" width="1041.9" height="17.3" fill="#333333"/>
+<text x="8.4" y="608.3" textLength="890.4" lengthAdjust="spacingAndGlyphs" fill="#e8e8e8" xml:space="preserve">метадані: ArduPilot Copter 4.5.7, 4426 параметрів (з кешу); переклад uk_UA: 23662 рядків (машинних: 23662)</text>
+<rect x="1041.6" y="595.0" width="67.5" height="17.3" fill="#333333"/>
+<text x="1050.0" y="608.3" textLength="50.4" lengthAdjust="spacingAndGlyphs" fill="#9e9e9e" xml:space="preserve">1/1076</text>
+</svg>

@@ -12,6 +12,8 @@
 - Завантаження параметрів з дозапитом пропущених індексів, запис з повторами й перевіркою відповіді.
 - Метадані (одиниці, діапазони, enum, бітові маски, описи) завантажуються автоматично і кешуються.
 
+![Таблиця параметрів](docs/screenshots/table.uk.svg)
+
 ## Збірка
 
 Потрібні: CMake ≥ 3.20, C-компілятор, `pkg-config`, `libcurl`, `expat`, `ncursesw`,
@@ -194,6 +196,8 @@ fpl --dump > params.tsv      # без UI: вивантажити парамет�
 
 Як у QGroundControl, параметри розкладено на два рівні: категорія → група.
 
+![Групи параметрів](docs/screenshots/groups.uk.svg)
+
 - **PX4:** категорія й група беруться з метаданих (`category`, `group`, наприклад «Multicopter Position Control»).
   Назви груп перекладаються, якщо PX4 має їх переклад.
 - **ArduPilot:** категорія — поле `User` (Standard / Advanced). Група — частина імені до першого `_` без цифр у кінці,
@@ -255,6 +259,10 @@ fpl --dump > params.tsv      # без UI: вивантажити парамет�
 | `?` | довідка |
 | `q` / `Ctrl-C` | вихід (з підтвердженням, якщо є незаписані зміни) |
 
+![Вибір значення зі списку](docs/screenshots/pick.uk.svg)
+
+![Біти бітової маски](docs/screenshots/bits.uk.svg)
+
 Значення поза рекомендованим діапазоном вимагають повторного `Enter`.
 Read-only параметри не редагуються.
 
@@ -307,6 +315,10 @@ build/fakevehicle --armed                    # взведений: переза�
 
 PX4 SITL: `docker run --rm -it --network host px4io/px4-sitl:latest`, потім просто `fpl`.
 
+Скріншоти цього README: `tools/screenshots/shoot.py [BUILD_DIR]` (через [uv](https://docs.astral.sh/uv/)).
+fakevehicle віддає `tools/screenshots/copter.params` (ArduCopter 4.7.3), fpl працює у віртуальному терміналі
+(pyte), а кожен екран потрапляє в `docs/screenshots/<екран>.<en|uk>.svg`.
+
 ## Структура
 
 ```
@@ -333,6 +345,7 @@ tools/pkg/arch/   PKGBUILD для Arch Linux, локальна збірка make
 HomebrewFormula/  формула Homebrew для macOS (репозиторій — її tap)
 tools/pkg/homebrew/ локальна збірка формули в tap
 tools/ci/smoke.sh smoke-тест проти fakevehicle
+tools/screenshots/ скріншоти цього README (SVG у docs/screenshots/)
 .github/workflows/ CI і релізи
 ```
 

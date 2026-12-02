@@ -12,6 +12,8 @@ The table has the same columns as Mission Planner's "Full Parameter List":
 - Downloads parameters re-requesting missing indices; writes with retries and checks the vehicle's answer.
 - Parameter metadata (units, ranges, enums, bitmasks, descriptions) is downloaded automatically and cached.
 
+![The parameter table](docs/screenshots/table.en.svg)
+
 ## Building
 
 Requirements: CMake ≥ 3.20, a C compiler, `pkg-config`, `libcurl`, `expat`, `ncursesw`,
@@ -197,6 +199,8 @@ airframe, so the `n` filter also shows what the airframe set. Parameters with an
 
 As in QGroundControl, parameters are organised in two levels: category → group.
 
+![Parameter groups](docs/screenshots/groups.en.svg)
+
 - **PX4:** category and group come from the metadata (`category`, `group`, e.g. "Multicopter Position Control").
   Group names are translated when PX4 has a translation.
 - **ArduPilot:** the category is the `User` field (Standard / Advanced). The group is the name up to the first `_`
@@ -261,6 +265,10 @@ The cache lives in `$XDG_CACHE_HOME/fpl` (`~/.cache/fpl`). `--offline` downloads
 | `?` | help |
 | `q` / `Ctrl-C` | quit (asks first if there are unwritten edits) |
 
+![Choosing a value from a list](docs/screenshots/pick.en.svg)
+
+![Bits of a bitmask](docs/screenshots/bits.en.svg)
+
 Values outside the recommended range need a second `Enter`.
 Read-only parameters can't be edited.
 
@@ -312,6 +320,10 @@ build/fakevehicle --armed                    # armed: a reboot is refused
 
 PX4 SITL: `docker run --rm -it --network host px4io/px4-sitl:latest`, then just `fpl`.
 
+The screenshots of this README: `tools/screenshots/shoot.py [BUILD_DIR]` (with [uv](https://docs.astral.sh/uv/)).
+fakevehicle serves `tools/screenshots/copter.params` (an ArduCopter 4.7.3), fpl runs in a virtual terminal
+(pyte), and each screen goes into `docs/screenshots/<screen>.<en|uk>.svg`.
+
 ## Layout
 
 ```
@@ -338,6 +350,7 @@ tools/pkg/arch/   PKGBUILD for Arch Linux, local build with makepkg
 HomebrewFormula/  Homebrew formula for macOS (the repository is its tap)
 tools/pkg/homebrew/ local build of the formula in a tap
 tools/ci/smoke.sh smoke test against fakevehicle
+tools/screenshots/ screenshots of this README (SVG into docs/screenshots/)
 .github/workflows/ CI and releases
 ```
 
