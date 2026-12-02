@@ -91,10 +91,13 @@ homebrew/core, curl і expat з macOS, MAVLink — ресурс формули).
 
 ```sh
 brew tap jlab13/fplist https://github.com/jlab13/fplist
-brew trust jlab13/fplist                   # Homebrew 7: tap поза homebrew/* має бути довіреним
 brew install --HEAD jlab13/fplist/fpl      # master; без --HEAD — реліз (див. нижче)
 brew upgrade --fetch-HEAD jlab13/fplist/fpl
 ```
+
+Для tap потрібен URL: репозиторій не називається `homebrew-*`. Homebrew 7 завантажує формули стороннього
+tap лише довіреними; `brew install` з повним ім'ям `jlab13/fplist/fpl` записує довіру сам, тож `brew trust`
+не потрібен.
 
 `tools/pkg/homebrew/build.sh` збирає формулу з робочого дерева в локальному tap (`local/fpl`),
 встановлює її і запускає `brew test` та `brew linkage`:

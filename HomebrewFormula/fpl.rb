@@ -2,8 +2,9 @@
 # tap (Homebrew finds formulae in HomebrewFormula/):
 #
 #   brew tap jlab13/fplist https://github.com/jlab13/fplist
-#   brew trust jlab13/fplist                  (Homebrew 7: a tap of a third party)
 #   brew install jlab13/fplist/fpl            (--HEAD: master)
+#
+# Homebrew 7 trusts a formula of a third-party tap that brew install names in full by itself.
 #
 # notcurses, cJSON and gettext are formulae of homebrew/core, curl and expat those of macOS;
 # MAVLink (generated headers, no formula) is a resource here.

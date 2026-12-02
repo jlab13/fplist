@@ -92,10 +92,13 @@ from homebrew/core, curl and expat of macOS, MAVLink as a resource of the formul
 
 ```sh
 brew tap jlab13/fplist https://github.com/jlab13/fplist
-brew trust jlab13/fplist                   # Homebrew 7: a tap other than homebrew/* has to be trusted
 brew install --HEAD jlab13/fplist/fpl      # master; without --HEAD: the release (see below)
 brew upgrade --fetch-HEAD jlab13/fplist/fpl
 ```
+
+The tap needs its URL: the repository is not named `homebrew-*`. Homebrew 7 loads formulae of a third-party
+tap only when they are trusted; `brew install` with the full name `jlab13/fplist/fpl` records that by itself,
+so no `brew trust` is needed.
 
 `tools/pkg/homebrew/build.sh` builds the formula from the working tree in a local tap (`local/fpl`),
 installs it and runs `brew test` and `brew linkage`:
