@@ -1,0 +1,177 @@
+# Розробка
+
+[English](DEVELOPMENT.md) · **Українська**
+
+Збірка пакетів, CI і релізи, тестування без польотного контролера, переклади і структура коду. Як зібрати й
+запустити fpl: [README](README_UA.md).
+
+## Пакети
+
+### deb і rpm
+
+`tools/pkg/build.sh` збирає пакети в контейнері, тож однаково на будь-якому дистрибутиві. Вони лягають у
+`dist/<arch>/`:
+
+| | deb | rpm |
+|---|---|---|
+| Збирається на | Debian 13 | AlmaLinux 10 |
+| Файли | `fpl_0.1.0_amd64.deb`, `fpl-dbgsym_…ddeb` | `fpl-0.1.0-1.x86_64.rpm`, `fpl-debuginfo-…rpm` |
+| Ставиться на | Debian 13, Ubuntu 24.04 і новіші | Fedora, openSUSE Leap 16 / Tumbleweed, RHEL / AlmaLinux / Rocky 10 |
+
+```sh
+tools/pkg/build.sh deb             # під архітектуру цієї машини
+tools/pkg/build.sh rpm arm64       # amd64 або arm64; чужа архітектура йде під QEMU
+tools/pkg/install-test.sh rpm      # поставити й запустити в чистих контейнерах цих систем
+
+sudo apt install ./dist/amd64/fpl_*.deb
+sudo dnf install ./dist/amd64/fpl-0*.rpm      # на openSUSE: zypper install --allow-unsigned-rpm
+```
+
+- **Що потрібно:** Podman, Docker або Apple `container` (береться перший знайдений; `CONTAINER_ENGINE=`
+  вибирає явно). Для чужої архітектури потрібна ще емуляція QEMU
+  (`pacman -S qemu-user-static qemu-user-static-binfmt`, `apt install qemu-user-binfmt`).
+  Збірка завантажує MAVLink, cJSON і notcurses, тож потрібна мережа.
+- **Що всередині:** notcurses вшитий статично (у Debian 13 його немає). Решта бібліотек (curl, expat,
+  ncurses, libunistring, zlib) стають залежностями: у deb через `dpkg-shlibdeps`, у rpm як soname
+  (`libcurl.so.4()(64bit)`, …). Soname не залежить від назви пакета, тому один rpm підходить усім
+  RPM-дистрибутивам. У AlmaLinux 10 найстаріша glibc серед них (2.39), тож rpm не вимагає новішої.
+- **Портабельність вбудованого notcurses:** він збирається з zlib замість libdeflate (у RHEL 10 libdeflate
+  є лише в EPEL), а його `del_curterm(cur_term)` замінюється на `del_curterm(set_curterm(NULL))`. openSUSE
+  збирає ncurses з reentrant ABI, де `cur_term` — функція, і бінарник, зібраний деінде, зупинився б там з
+  «undefined symbol: cur_term» (`cmake/Notcurses.cmake`).
+- **Версія:** та, що в `project()` у `CMakeLists.txt`. Щоб нова збірка ставилася поверх старої, версію треба
+  підняти. Реліз rpm (`-1`) рахує пакування однієї версії.
+- **Maintainer** (deb) / **Vendor** (rpm): `$DEB_MAINTAINER`, якщо задано (CI використовує noreply-адресу
+  автора на GitHub), інакше `git config user.name` / `user.email` того, хто збирає пакет.
+- Налаштування: `cmake/DebPackage.cmake`, `cmake/RpmPackage.cmake`; контейнери і скрипти: `tools/pkg/`.
+
+### Пакет для Arch Linux
+
+`tools/pkg/arch/PKGBUILD` збирає з релізного архіву GitHub: notcurses і cJSON з `[extra]`, MAVLink —
+джерело самого PKGBUILD; `check()` запускає `tools/ci/smoke.sh`. На Arch `tools/pkg/arch/build.sh`
+збирає його з робочого дерева (без контейнера) у `dist/arch/` і перевіряє `namcap`:
+
+```sh
+sudo pacman -S --needed base-devel cmake notcurses cjson curl expat namcap
+tools/pkg/arch/build.sh
+sudo pacman -U dist/arch/fpl-0.1.0-1-x86_64.pkg.tar.zst
+```
+
+Контрольна сума релізного архіву — `SKIP` до релізу, з яким пакет публікуватиметься (тоді
+`updpkgsums`); `pkgver` має дорівнювати `project()` у `CMakeLists.txt`.
+
+### Homebrew (macOS)
+
+`HomebrewFormula/fpl.rb` робить репозиторій tap'ом Homebrew ([встановлення](README_UA.md#встановлення)):
+notcurses, cJSON і gettext з homebrew/core, curl і expat з macOS, MAVLink — ресурс формули.
+
+`tools/pkg/homebrew/build.sh` збирає формулу з робочого дерева в локальному tap (`local/fpl`),
+встановлює її і запускає `brew test` та `brew linkage`:
+
+```sh
+tools/pkg/homebrew/build.sh
+fpl
+HOMEBREW_NO_AUTOREMOVE=1 brew uninstall fpl && brew untap local/fpl   # щоб видалити
+```
+
+v0.1.0 на macOS не збирається, тому `sha256` у формулі — заглушка до першого релізу з підтримкою macOS
+(тоді url його тегу і `curl -sL <url> | shasum -a 256`); версія в url має дорівнювати `project()` у
+`CMakeLists.txt`. До того `brew install --HEAD` збирає master.
+
+## CI і релізи
+
+GitHub Actions (`.github/workflows/ci.yml`) запускається на кожен push і pull request:
+
+- перевірка форматування `clang-format` 23.1.3;
+- ASan-збірка з `-Werror` на Ubuntu 24.04 і smoke-тест `tools/ci/smoke.sh`;
+- те саме на macOS (Apple Silicon) з бібліотеками Homebrew, а потім формула Homebrew через
+  `tools/pkg/homebrew/build.sh`;
+- deb і rpm для amd64 і arm64 (на справжньому ARM-раннері, без QEMU) через `tools/pkg/build.sh`, а потім
+  `tools/pkg/install-test.sh`: пакети ставляться й запускаються на Debian 13, Ubuntu 24.04 і 26.04 (deb) та
+  на Fedora, AlmaLinux 10, openSUSE Leap 16.0 і Tumbleweed (rpm). Пакети зберігаються як артефакти
+  запуску.
+
+Реліз — це тег. Підніміть `project(fpl VERSION …)` у `CMakeLists.txt`, закомітьте, тоді:
+
+```sh
+git tag v0.2.0 && git push origin v0.2.0
+```
+
+Коли всі перевірки пройшли, workflow публікує GitHub Release з пакетами deb і rpm для обох архітектур та
+нотатками, згенерованими з комітів. Тег має збігатися з версією в `CMakeLists.txt`, інакше релізу не буде.
+
+## Тестування без заліза
+
+`build/fakevehicle` — мінімальний апарат: HEARTBEAT, AUTOPILOT_VERSION, протокол параметрів і MAVFTP
+(`@PARAM/param.pck` з типовими значеннями, як у ArduPilot). Після перезавантаження він мовчить `--boot-time` секунд
+(через TCP з'єднання зникає, як USB-порт), потім якийсь час повідомляє `MAV_STATE_BOOT`; `STAT_BOOTCNT` рахує
+запуски.
+
+```sh
+build/fakevehicle --loss 20 --count 1500     # ArduPilot через UDP → 127.0.0.1:14550, 20% втрат
+build/fakevehicle --px4 --tcp 5760           # PX4 (byte-wise) як TCP-сервер
+build/fakevehicle --pty                      # друкує /dev/pts/N — емуляція серійного порту
+build/fakevehicle --no-ftp                   # без MAVFTP: перевірка запасного PARAM_REQUEST_LIST
+build/fakevehicle --armed                    # взведений: перезавантаження відхиляється
+```
+
+`tools/ci/smoke.sh [КАТАЛОГ_ЗБІРКИ]` завантажує з нього параметри через `fpl --dump`: через MAVFTP, через
+`PARAM_REQUEST_LIST`, з 30% втрат пакетів і як PX4, і перевіряє, що всі шляхи дають ті самі значення
+(CI запускає його на ASan-збірці).
+
+PX4 SITL: `docker run --rm -it --network host px4io/px4-sitl:latest`, потім просто `fpl`.
+
+Скріншоти README: `tools/screenshots/shoot.py [BUILD_DIR]` (через [uv](https://docs.astral.sh/uv/)).
+fakevehicle віддає `tools/screenshots/copter.params` (ArduCopter 4.7.3), fpl працює у віртуальному терміналі
+(pyte), а кожен екран потрапляє в `docs/screenshots/<екран>.<en|uk>.svg`.
+
+## Локалізація
+
+Використовується GNU gettext (libintl входить у glibc). Мова береться з `LANG` / `LC_MESSAGES`:
+
+```sh
+LANG=uk_UA.UTF-8 ./build/fpl   # українською
+LANG=C ./build/fpl             # англійською
+```
+
+- `po/LINGUAS`: список мов, `po/<мова>.po`: переклади, `po/fpl.pot`: шаблон.
+- Збірка компілює `.mo` у `build/locale/`, тож з каталогу збірки переклад працює без встановлення.
+  `make install` ставить їх у `share/locale`. Каталог можна перевизначити змінною `FPL_LOCALEDIR`.
+- Після зміни рядків у коді виконайте `cmake --build build --target pot`. Ця ціль оновить шаблон і зіллє нові
+  рядки в усі `.po`. Перекладати зручно в Poedit або Weblate.
+- Нова мова: `msginit -i po/fpl.pot -l <мова> -o po/<мова>.po`, потім додайте мову в `po/LINGUAS`.
+- У коді: `_("…")` перекладає рядок, `N_("…")` позначає рядки в статичних таблицях, а для множини є `ngettext()`.
+  Пастка: `_("")` повертає заголовок каталогу, тому порожні рядки не перекладаємо.
+- Не перекладаються: назви клавіш, debug-лог, заголовок TSV у `--dump`, описи параметрів з метаданих
+  (ArduPilot і PX4 публікують їх лише англійською).
+- Без gettext: `-DFPL_NLS=OFF`.
+
+## Структура
+
+```
+src/main.c        аргументи командного рядка
+src/app.c         головний цикл poll(): пошук → сесія → метадані → UI
+src/link.c        транспорти: serial (termios), UDP in/out, TCP; парсер MAVLink на канал
+src/detect.c      автопошук (sysfs, VID/PID, UDP 14550, TCP 5760)
+src/vehicle.c     heartbeat, AUTOPILOT_VERSION, протокол параметрів
+src/ftp.c         MAVFTP-клієнт (завантаження файлу)
+src/parampck.c    розбір ArduPilot @PARAM/param.pck
+src/params.c      сховище параметрів, кодування C-cast / byte-wise, групи, типові значення
+src/meta.c        парсери apm.pdef.xml (expat) і PX4 JSON (cJSON)
+src/metafetch.c   фонове завантаження і кешування метаданих (libcurl, pthread)
+src/paramfile.c   файли параметрів MP/QGC
+src/favs.c        обране
+src/ui*.c         notcurses UI: таблиця, редактори, групи, діалоги
+src/i18n.c        gettext: пошук каталогів перекладів
+po/               переклади інтерфейсу (gettext)
+translations/     машинні переклади метаданих PX4 і ArduPilot
+tools/fakevehicle.c
+tools/px4-translate/, tools/ardupilot-translate/   як згенеровано переклади метаданих
+tools/pkg/        збірка deb і rpm у контейнерах, тест встановлення
+tools/pkg/arch/   PKGBUILD для Arch Linux, локальна збірка makepkg
+HomebrewFormula/  формула Homebrew для macOS (репозиторій — її tap)
+tools/pkg/homebrew/ локальна збірка формули в tap
+tools/ci/smoke.sh smoke-тест проти fakevehicle
+tools/screenshots/ скріншоти README (SVG у docs/screenshots/)
+.github/workflows/ CI і релізи
+```

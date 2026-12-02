@@ -18,6 +18,32 @@ With `v`, multi-line rows like Mission Planner's:
 
 ![The parameter table with multi-line rows](docs/screenshots/table-wrap.en.svg)
 
+## Installing
+
+The packages of every release are on [GitHub Releases](https://github.com/jlab13/fplist/releases), for amd64 and
+arm64:
+
+| System | |
+|---|---|
+| Debian 13, Ubuntu 24.04 or newer | `sudo apt install ./fpl_<version>_amd64.deb` |
+| Fedora, RHEL / AlmaLinux / Rocky 10 | `sudo dnf install ./fpl-<version>-1.x86_64.rpm` |
+| openSUSE Leap 16 / Tumbleweed | `sudo zypper install --allow-unsigned-rpm ./fpl-<version>-1.x86_64.rpm` |
+| Arch Linux | `tools/pkg/arch/PKGBUILD`, see [DEVELOPMENT.md](DEVELOPMENT.md#package-for-arch-linux) |
+
+On macOS, with Homebrew: the repository is a tap with the formula `HomebrewFormula/fpl.rb`.
+
+```sh
+brew tap jlab13/fplist https://github.com/jlab13/fplist
+brew install --HEAD jlab13/fplist/fpl      # master
+brew upgrade --fetch-HEAD jlab13/fplist/fpl
+```
+
+The tap needs its URL: the repository is not named `homebrew-*`. Homebrew 7 loads formulae of a third-party
+tap only when they are trusted; `brew install` with the full name `jlab13/fplist/fpl` records that by itself,
+so no `brew trust` is needed.
+
+Until a release with macOS support, only `--HEAD` (master) builds.
+
 ## Building
 
 Requirements: CMake ≥ 3.20, a C compiler, `pkg-config`, `libcurl`, `expat`, `ncursesw`,
@@ -37,87 +63,7 @@ cJSON likewise: the system `libcjson` ≥ 1.7.19, otherwise the bundled 1.7.19.
 To force the bundled ones: `-DFPL_SYSTEM_NOTCURSES=OFF`, `-DFPL_SYSTEM_CJSON=OFF`.
 Sanitizer build: `-DFPL_ASAN=ON`.
 
-### Packages (deb, rpm)
-
-`tools/pkg/build.sh` builds the packages in a container, so it works the same on any distribution.
-They go to `dist/<arch>/`:
-
-| | deb | rpm |
-|---|---|---|
-| Built on | Debian 13 | AlmaLinux 10 |
-| Files | `fpl_0.1.0_amd64.deb`, `fpl-dbgsym_…ddeb` | `fpl-0.1.0-1.x86_64.rpm`, `fpl-debuginfo-…rpm` |
-| Installs on | Debian 13, Ubuntu 24.04 or newer | Fedora, openSUSE Leap 16 / Tumbleweed, RHEL / AlmaLinux / Rocky 10 |
-
-```sh
-tools/pkg/build.sh deb             # for the architecture of this machine
-tools/pkg/build.sh rpm arm64       # amd64 or arm64; another architecture runs under QEMU
-tools/pkg/install-test.sh rpm      # install and start it in clean containers of those systems
-
-sudo apt install ./dist/amd64/fpl_*.deb
-sudo dnf install ./dist/amd64/fpl-0*.rpm      # zypper install --allow-unsigned-rpm on openSUSE
-```
-
-- **What you need:** Podman, Docker or Apple `container` (the first one found; `CONTAINER_ENGINE=` picks
-  one). For another architecture you also need QEMU user emulation
-  (`pacman -S qemu-user-static qemu-user-static-binfmt`, `apt install qemu-user-binfmt`).
-  The build downloads MAVLink, cJSON and notcurses, so it needs the network.
-- **What's inside:** notcurses is linked statically (Debian 13 has none). The other libraries (curl, expat,
-  ncurses, libunistring, zlib) become dependencies: through `dpkg-shlibdeps` in the deb, as sonames
-  (`libcurl.so.4()(64bit)`, …) in the rpm. Sonames don't depend on package names, so one rpm fits every
-  RPM distribution. AlmaLinux 10 has the oldest glibc among them (2.39), so the rpm needs no newer one.
-- **Portability of the bundled notcurses:** it is built with zlib instead of libdeflate (RHEL 10 has
-  libdeflate only in EPEL), and its `del_curterm(cur_term)` becomes `del_curterm(set_curterm(NULL))`:
-  openSUSE builds ncurses with the reentrant ABI, where `cur_term` is a function, and a binary built
-  elsewhere would stop there with "undefined symbol: cur_term" (`cmake/Notcurses.cmake`).
-- **Version:** the one in `project()` of `CMakeLists.txt`. To install a new build over an old one, raise it.
-  The rpm release (`-1`) counts the packagings of one version.
-- **Maintainer** (deb) / **Vendor** (rpm): `$DEB_MAINTAINER` if set (CI uses the author's GitHub noreply
-  address), otherwise `git config user.name` / `user.email` of whoever builds the package.
-- Settings: `cmake/DebPackage.cmake`, `cmake/RpmPackage.cmake`; containers and scripts: `tools/pkg/`.
-
-### Package for Arch Linux
-
-`tools/pkg/arch/PKGBUILD` builds from the release tarball of GitHub, with notcurses and cJSON from
-`[extra]` and MAVLink as a source of the PKGBUILD; `check()` runs `tools/ci/smoke.sh`. On Arch,
-`tools/pkg/arch/build.sh` builds it from the working tree (no container) into `dist/arch/` and checks
-it with `namcap`:
-
-```sh
-sudo pacman -S --needed base-devel cmake notcurses cjson curl expat namcap
-tools/pkg/arch/build.sh
-sudo pacman -U dist/arch/fpl-0.1.0-1-x86_64.pkg.tar.zst
-```
-
-The checksum of the release tarball is `SKIP` until the release the package is published for
-(then `updpkgsums`); `pkgver` has to equal `project()` of `CMakeLists.txt`.
-
-### macOS (Homebrew)
-
-The repository is a Homebrew tap: the formula is `HomebrewFormula/fpl.rb` (notcurses, cJSON and gettext
-from homebrew/core, curl and expat of macOS, MAVLink as a resource of the formula). To install:
-
-```sh
-brew tap jlab13/fplist https://github.com/jlab13/fplist
-brew install --HEAD jlab13/fplist/fpl      # master; without --HEAD: the release (see below)
-brew upgrade --fetch-HEAD jlab13/fplist/fpl
-```
-
-The tap needs its URL: the repository is not named `homebrew-*`. Homebrew 7 loads formulae of a third-party
-tap only when they are trusted; `brew install` with the full name `jlab13/fplist/fpl` records that by itself,
-so no `brew trust` is needed.
-
-`tools/pkg/homebrew/build.sh` builds the formula from the working tree in a local tap (`local/fpl`),
-installs it and runs `brew test` and `brew linkage`:
-
-```sh
-tools/pkg/homebrew/build.sh
-fpl
-HOMEBREW_NO_AUTOREMOVE=1 brew uninstall fpl && brew untap local/fpl   # to remove it
-```
-
-v0.1.0 does not build on macOS, so the `sha256` of the formula is a placeholder until the first release
-with macOS support (then the url of its tag and `curl -sL <url> | shasum -a 256`); the version in the url
-has to equal `project()` of `CMakeLists.txt`. Until then `brew install --HEAD` builds master.
+Building the packages, tests, translations, the layout of the code: [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## Running
 
@@ -133,7 +79,7 @@ fpl --list                   # show the serial ports found and how they are clas
 fpl --dump > params.tsv      # no UI: download the parameters, print TSV and exit
 ```
 
-More options: `fpl --help`.
+More options: `fpl --help`. The language of the interface follows `LANG`: `LANG=uk_UA.UTF-8 fpl` for Ukrainian.
 
 ### Auto-detection
 
@@ -282,81 +228,6 @@ text input; punctuation keys (`/`, `?`) need the Latin layout.
 Files are saved in Mission Planner format (`NAME,VALUE`). Mission Planner and QGroundControl
 (`sysid compid NAME VALUE TYPE`) formats can be loaded. Loaded values become unwritten edits;
 press `w` to send them to the vehicle.
-
-## Localisation
-
-GNU gettext is used (libintl is part of glibc). The language comes from `LANG` / `LC_MESSAGES`:
-
-```sh
-LANG=uk_UA.UTF-8 ./build/fpl   # Ukrainian
-LANG=C ./build/fpl             # English
-```
-
-- `po/LINGUAS`: list of languages, `po/<lang>.po`: translations, `po/fpl.pot`: template.
-- The build compiles `.mo` files into `build/locale/`, so translations work from the build directory without
-  installing. `make install` puts them into `share/locale`. `FPL_LOCALEDIR` overrides the directory.
-- After changing strings in the code run `cmake --build build --target pot`. It updates the template and merges
-  the new strings into every `.po`. Poedit or Weblate work well for translating.
-- New language: `msginit -i po/fpl.pot -l <lang> -o po/<lang>.po`, then add it to `po/LINGUAS`.
-- In the code: `_("…")` translates a string, `N_("…")` marks strings in static tables, `ngettext()` handles
-  plurals. Pitfall: `_("")` returns the catalog header, so empty strings are never translated.
-- Not translated: key names, the debug log, the TSV header of `--dump`, and parameter descriptions from the
-  metadata (see "Translated parameter descriptions" above for those).
-- Without gettext: `-DFPL_NLS=OFF`.
-
-## Testing without hardware
-
-`build/fakevehicle` is a minimal vehicle: HEARTBEAT, AUTOPILOT_VERSION, the parameter protocol and MAVFTP
-(`@PARAM/param.pck` with defaults, like ArduPilot). A reboot makes it silent for `--boot-time` seconds (over TCP the
-connection goes away, like a USB port), then report `MAV_STATE_BOOT` for a while; `STAT_BOOTCNT` counts the boots.
-
-```sh
-build/fakevehicle --loss 20 --count 1500     # ArduPilot over UDP → 127.0.0.1:14550, 20% loss
-build/fakevehicle --px4 --tcp 5760           # PX4 (byte-wise) as a TCP server
-build/fakevehicle --pty                      # prints /dev/pts/N — emulates a serial port
-build/fakevehicle --no-ftp                   # no MAVFTP: exercises the PARAM_REQUEST_LIST fallback
-build/fakevehicle --armed                    # armed: a reboot is refused
-```
-
-`tools/ci/smoke.sh [BUILD_DIR]` downloads the parameters with `fpl --dump` from it over MAVFTP, over
-`PARAM_REQUEST_LIST`, with 30% packet loss and as PX4, and checks that every path gives the same values
-(CI runs it on an ASan build).
-
-PX4 SITL: `docker run --rm -it --network host px4io/px4-sitl:latest`, then just `fpl`.
-
-The screenshots of this README: `tools/screenshots/shoot.py [BUILD_DIR]` (with [uv](https://docs.astral.sh/uv/)).
-fakevehicle serves `tools/screenshots/copter.params` (an ArduCopter 4.7.3), fpl runs in a virtual terminal
-(pyte), and each screen goes into `docs/screenshots/<screen>.<en|uk>.svg`.
-
-## Layout
-
-```
-src/main.c        command line
-src/app.c         poll() main loop: detection → session → metadata → UI
-src/link.c        transports: serial (termios), UDP in/out, TCP; MAVLink parser per link
-src/detect.c      auto-detection (sysfs, VID/PID, UDP 14550, TCP 5760)
-src/vehicle.c     heartbeat, AUTOPILOT_VERSION, parameter protocol
-src/ftp.c         MAVFTP client (file download)
-src/parampck.c    ArduPilot @PARAM/param.pck parser
-src/params.c      parameter store, C-cast / byte-wise encoding, groups, defaults
-src/meta.c        apm.pdef.xml (expat) and PX4 JSON (cJSON) parsers, metadata translations
-src/metafetch.c   background metadata download and cache (libcurl, pthread)
-src/paramfile.c   MP/QGC parameter files
-src/favs.c        favourites
-src/ui*.c         notcurses UI: table, editors, groups, dialogs
-src/i18n.c        gettext: locating the catalogs
-po/               UI translations (gettext)
-translations/     machine translations of PX4 and ArduPilot metadata
-tools/fakevehicle.c
-tools/px4-translate/, tools/ardupilot-translate/   how the metadata translations were made
-tools/pkg/        deb and rpm builds in containers, install test
-tools/pkg/arch/   PKGBUILD for Arch Linux, local build with makepkg
-HomebrewFormula/  Homebrew formula for macOS (the repository is its tap)
-tools/pkg/homebrew/ local build of the formula in a tap
-tools/ci/smoke.sh smoke test against fakevehicle
-tools/screenshots/ screenshots of this README (SVG into docs/screenshots/)
-.github/workflows/ CI and releases
-```
 
 ## Limitations / next steps
 
