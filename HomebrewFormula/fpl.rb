@@ -10,13 +10,11 @@
 # MAVLink (generated headers, no formula) is a resource here.
 # tools/pkg/homebrew/build.sh builds it from the working tree instead, in a local tap (the url
 # and sha256 point to a tarball of the working tree there).
-# v0.1.0 does not build on macOS yet, so its sha256 is a placeholder: on the first release with
-# macOS support set the url to its tag and the sha256 to `curl -sL <url> | shasum -a 256` (the
-# tag pushed). Until then `brew install --HEAD` builds master.
+# On a release: the url of its tag, the sha256 `curl -sL <url> | shasum -a 256` (the tag pushed).
 class Fpl < Formula
   desc "Terminal editor of ArduPilot and PX4 parameters over MAVLink"
   homepage "https://github.com/jlab13/fplist"
-  url "https://github.com/jlab13/fplist/archive/refs/tags/v0.1.0.tar.gz"
+  url "https://github.com/jlab13/fplist/archive/refs/tags/v0.2.0.tar.gz"
   sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   license "MIT"
   head "https://github.com/jlab13/fplist.git", branch: "master"

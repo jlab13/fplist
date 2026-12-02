@@ -34,15 +34,14 @@ On macOS, with Homebrew: the repository is a tap with the formula `HomebrewFormu
 
 ```sh
 brew tap jlab13/fplist https://github.com/jlab13/fplist
-brew install --HEAD jlab13/fplist/fpl      # master
-brew upgrade --fetch-HEAD jlab13/fplist/fpl
+brew install jlab13/fplist/fpl
+brew upgrade jlab13/fplist/fpl
+brew install --HEAD jlab13/fplist/fpl      # master instead of the release
 ```
 
 The tap needs its URL: the repository is not named `homebrew-*`. Homebrew 7 loads formulae of a third-party
 tap only when they are trusted; `brew install` with the full name `jlab13/fplist/fpl` records that by itself,
 so no `brew trust` is needed.
-
-Until a release with macOS support, only `--HEAD` (master) builds.
 
 ## Building
 

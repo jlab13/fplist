@@ -6,7 +6,7 @@
 # (its checksum is SKIP until the release it is published for: then updpkgsums).
 
 pkgname=fpl
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='Terminal editor of ArduPilot and PX4 parameters over MAVLink, like the Full Parameter List of Mission Planner'
 arch=(x86_64 aarch64)

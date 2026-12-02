@@ -33,15 +33,14 @@
 
 ```sh
 brew tap jlab13/fplist https://github.com/jlab13/fplist
-brew install --HEAD jlab13/fplist/fpl      # master
-brew upgrade --fetch-HEAD jlab13/fplist/fpl
+brew install jlab13/fplist/fpl
+brew upgrade jlab13/fplist/fpl
+brew install --HEAD jlab13/fplist/fpl      # master замість релізу
 ```
 
 Для tap потрібен URL: репозиторій не називається `homebrew-*`. Homebrew 7 завантажує формули стороннього
 tap лише довіреними; `brew install` з повним ім'ям `jlab13/fplist/fpl` записує довіру сам, тож `brew trust`
 не потрібен.
-
-До релізу з підтримкою macOS збирається лише `--HEAD` (master).
 
 ## Збірка
 

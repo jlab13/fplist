@@ -15,7 +15,7 @@
 | | deb | rpm |
 |---|---|---|
 | Збирається на | Debian 13 | AlmaLinux 10 |
-| Файли | `fpl_0.1.0_amd64.deb`, `fpl-dbgsym_…ddeb` | `fpl-0.1.0-1.x86_64.rpm`, `fpl-debuginfo-…rpm` |
+| Файли | `fpl_0.2.0_amd64.deb`, `fpl-dbgsym_…ddeb` | `fpl-0.2.0-1.x86_64.rpm`, `fpl-debuginfo-…rpm` |
 | Ставиться на | Debian 13, Ubuntu 24.04 і новіші | Fedora, openSUSE Leap 16 / Tumbleweed, RHEL / AlmaLinux / Rocky 10 |
 
 ```sh
@@ -54,7 +54,7 @@ sudo dnf install ./dist/amd64/fpl-0*.rpm      # на openSUSE: zypper install --
 ```sh
 sudo pacman -S --needed base-devel cmake notcurses cjson curl expat namcap
 tools/pkg/arch/build.sh
-sudo pacman -U dist/arch/fpl-0.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U dist/arch/fpl-0.2.0-1-x86_64.pkg.tar.zst
 ```
 
 Контрольна сума релізного архіву — `SKIP` до релізу, з яким пакет публікуватиметься (тоді
@@ -74,9 +74,8 @@ fpl
 HOMEBREW_NO_AUTOREMOVE=1 brew uninstall fpl && brew untap local/fpl   # щоб видалити
 ```
 
-v0.1.0 на macOS не збирається, тому `sha256` у формулі — заглушка до першого релізу з підтримкою macOS
-(тоді url його тегу і `curl -sL <url> | shasum -a 256`); версія в url має дорівнювати `project()` у
-`CMakeLists.txt`. До того `brew install --HEAD` збирає master.
+На релізі формула отримує url нового тегу та його `sha256`, `curl -sL <url> | shasum -a 256` після push
+тегу; версія в url має дорівнювати `project()` у `CMakeLists.txt`.
 
 ## CI і релізи
 

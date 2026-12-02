@@ -15,7 +15,7 @@ They go to `dist/<arch>/`:
 | | deb | rpm |
 |---|---|---|
 | Built on | Debian 13 | AlmaLinux 10 |
-| Files | `fpl_0.1.0_amd64.deb`, `fpl-dbgsym_…ddeb` | `fpl-0.1.0-1.x86_64.rpm`, `fpl-debuginfo-…rpm` |
+| Files | `fpl_0.2.0_amd64.deb`, `fpl-dbgsym_…ddeb` | `fpl-0.2.0-1.x86_64.rpm`, `fpl-debuginfo-…rpm` |
 | Installs on | Debian 13, Ubuntu 24.04 or newer | Fedora, openSUSE Leap 16 / Tumbleweed, RHEL / AlmaLinux / Rocky 10 |
 
 ```sh
@@ -55,7 +55,7 @@ it with `namcap`:
 ```sh
 sudo pacman -S --needed base-devel cmake notcurses cjson curl expat namcap
 tools/pkg/arch/build.sh
-sudo pacman -U dist/arch/fpl-0.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U dist/arch/fpl-0.2.0-1-x86_64.pkg.tar.zst
 ```
 
 The checksum of the release tarball is `SKIP` until the release the package is published for
@@ -76,9 +76,8 @@ fpl
 HOMEBREW_NO_AUTOREMOVE=1 brew uninstall fpl && brew untap local/fpl   # to remove it
 ```
 
-v0.1.0 does not build on macOS, so the `sha256` of the formula is a placeholder until the first release
-with macOS support (then the url of its tag and `curl -sL <url> | shasum -a 256`); the version in the url
-has to equal `project()` of `CMakeLists.txt`. Until then `brew install --HEAD` builds master.
+On a release the formula takes the url of the new tag and its `sha256`, `curl -sL <url> | shasum -a 256`
+once the tag is pushed; the version in the url has to equal `project()` of `CMakeLists.txt`.
 
 ## CI and releases
 
