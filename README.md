@@ -113,29 +113,6 @@ v0.1.0 does not build on macOS, so the `sha256` of the formula is a placeholder 
 with macOS support (then the url of its tag and `curl -sL <url> | shasum -a 256`); the version in the url
 has to equal `project()` of `CMakeLists.txt`. Until then `brew install --HEAD` builds master.
 
-### CI and releases
-
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
-
-- `clang-format` 23.1.3 check;
-- an ASan build with `-Werror` on Ubuntu 24.04 and the smoke test `tools/ci/smoke.sh`;
-- the same on macOS (Apple Silicon) with the Homebrew libraries, then the Homebrew formula via
-  `tools/pkg/homebrew/build.sh`;
-- deb and rpm for amd64 and arm64 (native ARM runner, no QEMU) via `tools/pkg/build.sh`, then
-  `tools/pkg/install-test.sh`: they install and start on Debian 13, Ubuntu 24.04 and 26.04 (deb) and on
-  Fedora, AlmaLinux 10, openSUSE Leap 16.0 and Tumbleweed (rpm). The packages are kept as artifacts of
-  the run.
-
-A release is a tag. Raise `project(fpl VERSION …)` in `CMakeLists.txt`, commit, then:
-
-```sh
-git tag v0.2.0 && git push origin v0.2.0
-```
-
-When all the checks pass, the workflow publishes a GitHub release with the deb and rpm packages for both
-architectures and notes generated from the commits. The tag has to match the version in `CMakeLists.txt`,
-otherwise there is no release.
-
 ## Running
 
 ```sh

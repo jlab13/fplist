@@ -112,28 +112,6 @@ v0.1.0 на macOS не збирається, тому `sha256` у формулі
 (тоді url його тегу і `curl -sL <url> | shasum -a 256`); версія в url має дорівнювати `project()` у
 `CMakeLists.txt`. До того `brew install --HEAD` збирає master.
 
-### CI і релізи
-
-GitHub Actions (`.github/workflows/ci.yml`) запускається на кожен push і pull request:
-
-- перевірка форматування `clang-format` 23.1.3;
-- ASan-збірка з `-Werror` на Ubuntu 24.04 і smoke-тест `tools/ci/smoke.sh`;
-- те саме на macOS (Apple Silicon) з бібліотеками Homebrew, а потім формула Homebrew через
-  `tools/pkg/homebrew/build.sh`;
-- deb і rpm для amd64 і arm64 (на справжньому ARM-раннері, без QEMU) через `tools/pkg/build.sh`, а потім
-  `tools/pkg/install-test.sh`: пакети ставляться й запускаються на Debian 13, Ubuntu 24.04 і 26.04 (deb) та
-  на Fedora, AlmaLinux 10, openSUSE Leap 16.0 і Tumbleweed (rpm). Пакети зберігаються як артефакти
-  запуску.
-
-Реліз — це тег. Підніміть `project(fpl VERSION …)` у `CMakeLists.txt`, закомітьте, тоді:
-
-```sh
-git tag v0.2.0 && git push origin v0.2.0
-```
-
-Коли всі перевірки пройшли, workflow публікує GitHub Release з пакетами deb і rpm для обох архітектур та
-нотатками, згенерованими з комітів. Тег має збігатися з версією в `CMakeLists.txt`, інакше релізу не буде.
-
 ## Запуск
 
 ```sh
