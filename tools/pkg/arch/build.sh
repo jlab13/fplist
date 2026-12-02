@@ -26,7 +26,8 @@ if [ "$version" != "$pkgver" ]; then
 fi
 
 mkdir -p "$WORK" "$OUT"
-cp "$HERE/PKGBUILD" "$WORK/"
+# the checksum of the release tarball does not fit the one of the working tree
+sed "s/^sha256sums=('[0-9a-f]*'/sha256sums=('SKIP'/" "$HERE/PKGBUILD" >"$WORK/PKGBUILD"
 tarball=$WORK/fpl-$version.tar.gz
 # the GitHub tarball has everything under fplist-<version>/; a deleted tracked file is left out
 (cd "$ROOT" && git ls-files -z --cached --others --exclude-standard --deduplicate |
