@@ -759,7 +759,26 @@ static uint32_t key_text(const ncinput *ni) {
 	return k;
 }
 
-static bool is_quit_key(const ncinput *ni) { return ni->id == 0x03 || (ncinput_ctrl_p(ni) && (ni->id == 'c' || ni->id == 'C')); }
+/* A Cyrillic letter as the Latin key in its place (Ukrainian / Russian ЙЦУКЕН on QWERTY), for
+ * command keys: with a Ukrainian layout q gives 'й', Ctrl+C gives Ctrl+'с'. Not for text input.
+ * Punctuation keys are left alone: on those layouts they produce ASCII ('/' gives '.'). */
+static uint32_t latin_key(uint32_t k) {
+	/* йцукенгшщз фівапролд ячсмить, ы (Russian) on s like і */
+	static const uint16_t cyr[] = {0x439, 0x446, 0x443, 0x43a, 0x435, 0x43d, 0x433, 0x448, 0x449, 0x437, 0x444, 0x456, 0x432, 0x430, 0x43f,
+			0x440, 0x43e, 0x43b, 0x434, 0x44f, 0x447, 0x441, 0x43c, 0x438, 0x442, 0x44c, 0x44b};
+	static const char lat[]		= "qwertyuiopasdfghjklzxcvbnms";
+	bool upper					= (k >= 0x410 && k <= 0x42f) || k == 0x406;
+	uint32_t lo					= k == 0x406 ? 0x456 : upper ? k + 0x20 : k;
+	for (size_t i = 0; i < ARRAY_LEN(cyr); i++)
+		if (cyr[i] == lo)
+			return upper ? (uint32_t)(lat[i] - 'a' + 'A') : (uint32_t)lat[i];
+	return k;
+}
+
+static bool is_quit_key(const ncinput *ni) {
+	uint32_t id = latin_key(ni->id);
+	return id == 0x03 || (ncinput_ctrl_p(ni) && (id == 'c' || id == 'C'));
+}
 
 static void handle_mouse(app_t *a, const ncinput *ni) {
 	ui_t *u = &a->ui;
@@ -1007,6 +1026,28 @@ static void confirm_key(app_t *a, uint32_t k) {
 	}
 }
 
+/* false for a key release to ignore. Alacritty on macOS gives the press of a functional key the
+ * private-use character of macOS as associated text (PgDn: "\e[6;1;63277~", U+F72D), which
+ * notcurses 3.0.17 takes for xterm's modifyOtherKeys and drops; the release ("\e[6;1:3~") does
+ * arrive. So the release of a key whose press was not seen stands for the press: one step per
+ * keystroke there, as usual everywhere else. */
+static bool lost_press(const ncinput *ni) {
+	static bool down[512]; /* synthesized keys seen pressed, by id - PRETERUNICODEBASE */
+	uint32_t i = ni->id - PRETERUNICODEBASE;
+	bool synth = nckey_synthesized_p(ni->id) && !nckey_mouse_p(ni->id) && i < ARRAY_LEN(down);
+	if (ni->evtype != NCTYPE_RELEASE) {
+		if (synth)
+			down[i] = true;
+		return true;
+	}
+	if (!synth || down[i]) {
+		if (synth)
+			down[i] = false;
+		return false;
+	}
+	return true;
+}
+
 void ui_handle_input(app_t *a) {
 	ui_t *u = &a->ui;
 	ncinput ni;
@@ -1020,13 +1061,19 @@ void ui_handle_input(app_t *a) {
 			ui_ensure_visible(a);
 			continue;
 		}
-		if (ni.evtype == NCTYPE_RELEASE)
+		if (!nckey_mouse_p(k))
+			LOG("key: id=0x%x evtype=%d modifiers=0x%x utf8='%s'", ni.id, (int)ni.evtype, ni.modifiers, ni.utf8);
+		if (!lost_press(&ni))
 			continue;
 		if (nckey_mouse_p(k)) {
 			handle_mouse(a, &ni);
 			continue;
 		}
 		k = key_text(&ni);
+		/* command keys on a Cyrillic layout; the modes that take text keep it */
+		if (ncinput_ctrl_p(&ni) || ncinput_alt_p(&ni) || u->mode == MODE_NORMAL || u->mode == MODE_CONFIRM || u->mode == MODE_PICK ||
+				u->mode == MODE_BITS)
+			k = latin_key(k);
 		/* notcurses reports Ctrl+U as 'U' + modifier: map to the C0 code */
 		if (ncinput_ctrl_p(&ni) && k < 0x80 && ((k >= 'a' && k <= 'z') || (k >= 'A' && k <= 'Z')) && k != 'c' && k != 'C')
 			k = k & 0x1f;

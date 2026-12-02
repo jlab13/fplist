@@ -275,6 +275,9 @@ The cache lives in `$XDG_CACHE_HOME/fpl` (`~/.cache/fpl`). `--offline` downloads
 Values outside the recommended range need a second `Enter`.
 Read-only parameters can't be edited.
 
+The letter keys also work on a Ukrainian or Russian layout (`й` is `q`, Ctrl+`с` is Ctrl+C), except in
+text input; punctuation keys (`/`, `?`) need the Latin layout.
+
 Files are saved in Mission Planner format (`NAME,VALUE`). Mission Planner and QGroundControl
 (`sysid compid NAME VALUE TYPE`) formats can be loaded. Loaded values become unwritten edits;
 press `w` to send them to the vehicle.
