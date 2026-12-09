@@ -6,7 +6,7 @@
 # (with the checksum SKIP). On a release: pkgver, then updpkgsums once the tag is pushed.
 
 pkgname=fpl
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc='Terminal editor of ArduPilot and PX4 parameters over MAVLink, like the Full Parameter List of Mission Planner'
 arch=(x86_64 aarch64)
@@ -18,7 +18,7 @@ makedepends=(cmake)
 _mavlink=d2062a25f05fc85213830427058401b0ec345430
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
 	"mavlink-$_mavlink.tar.gz::https://github.com/mavlink/c_library_v2/archive/$_mavlink.tar.gz")
-sha256sums=('85f39de68ebac4f2846bf0a9708d72e64b6365385d3facdeda1c1b39c1c105ba'
+sha256sums=('SKIP'
 	'270eb2f37bf08cdcc313f87b7d795c4bbc10b6d230828f73485edc6de54e7a9e')
 
 build() {

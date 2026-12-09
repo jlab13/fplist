@@ -4,7 +4,7 @@
 # A tag v<version> also publishes a GitHub release with the packages, once all of that passed:
 #
 #   (raise project(fpl VERSION ...) in CMakeLists.txt, commit)
-#   git tag v0.2.0 && git push origin v0.2.0
+#   git tag v0.3.0 && git push origin v0.3.0
 name: CI
 
 on:

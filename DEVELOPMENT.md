@@ -15,7 +15,7 @@ They go to `dist/<arch>/`:
 | | deb | rpm |
 |---|---|---|
 | Built on | Debian 13 | AlmaLinux 10 |
-| Files | `fpl_0.2.0_amd64.deb`, `fpl-dbgsym_…ddeb` | `fpl-0.2.0-1.x86_64.rpm`, `fpl-debuginfo-…rpm` |
+| Files | `fpl_0.3.0_amd64.deb`, `fpl-dbgsym_…ddeb` | `fpl-0.3.0-1.x86_64.rpm`, `fpl-debuginfo-…rpm` |
 | Installs on | Debian 13, Ubuntu 24.04 or newer | Fedora, openSUSE Leap 16 / Tumbleweed, RHEL / AlmaLinux / Rocky 10 |
 
 ```sh
@@ -55,7 +55,7 @@ it with `namcap`:
 ```sh
 sudo pacman -S --needed base-devel cmake notcurses cjson curl expat namcap
 tools/pkg/arch/build.sh
-sudo pacman -U dist/arch/fpl-0.2.0-1-x86_64.pkg.tar.zst
+sudo pacman -U dist/arch/fpl-0.3.0-1-x86_64.pkg.tar.zst
 ```
 
 The checksum of the release tarball is `SKIP` until the release the package is published for
@@ -95,7 +95,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
 A release is a tag. Raise `project(fpl VERSION …)` in `CMakeLists.txt`, commit, then:
 
 ```sh
-git tag v0.2.0 && git push origin v0.2.0
+git tag v0.3.0 && git push origin v0.3.0
 ```
 
 When all the checks pass, the workflow publishes a GitHub release with the deb and rpm packages for both
