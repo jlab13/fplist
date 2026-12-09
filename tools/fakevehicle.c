@@ -10,9 +10,17 @@
  * ArduPilot while it starts up. STAT_BOOTCNT (ArduPilot) counts the boots. --armed: the
  * heartbeat says armed and a reboot is refused.
  *
+ * Writes that go wrong: --set-noreply N applies the first N PARAM_SETs but
+ * does not answer them (the echo is lost; PARAM_REQUEST_READ is answered).
+ * --outage-after K: the K-th PARAM_SET is applied, not answered, and then the
+ * link goes away for --outage S seconds: over TCP the connection and the
+ * listening socket are closed (like a USB port), over UDP it is silent (like
+ * a radio out of range).
+ *
  *   fakevehicle [--px4] [--udp HOST:PORT | --tcp PORT | --pty] [--params FILE]
  *               [--count N] [--loss PCT] [--rate N] [--sysid N] [--v1]
  *               [--no-ftp] [--armed] [--boot-time S]
+ *               [--set-noreply N] [--outage-after K] [--outage S]
  */
 #include <arpa/inet.h>
 #include <errno.h>
@@ -51,9 +59,15 @@ static bool no_ftp;
 static bool armed;
 static double boot_time	 = 2.0;
 static double reboot_at	 = -1; /* the reboot was accepted: go down then */
-static double down_until = -1; /* "booting": silent until then */
+static double down_until = -1; /* "booting" or link down: silent until then */
+static bool booting;		   /* down_until is a reboot, not an outage */
 static double starting_until;  /* back, but MAV_STATE_BOOT until then */
 static int tcp_port;
+static int set_noreply;		   /* this many PARAM_SETs are not answered */
+static int outage_after;	   /* the link goes away after this PARAM_SET */
+static double outage_time = 5; /* for this long */
+static int sets_seen;
+static bool outage_now; /* go away at the end of this loop */
 
 static int fd = -1, listen_fd = -1, pty_slave = -1;
 static bool is_udp;
@@ -448,8 +462,13 @@ static void handle(const mavlink_message_t *msg) {
 				continue;
 			if (strcmp(n, "FORMAT_VERSION") != 0) /* emulate a param the FC refuses */
 				P[i].value = decode(P[i].type, s.param_value);
-			fprintf(stderr, "PARAM_SET %s = %g\n", n, P[i].value);
-			send_param(i);
+			sets_seen++;
+			bool reply = sets_seen > set_noreply && !(outage_after && sets_seen == outage_after);
+			fprintf(stderr, "PARAM_SET %s = %g%s\n", n, P[i].value, reply ? "" : " (not answered)");
+			if (outage_after && sets_seen == outage_after)
+				outage_now = true;
+			if (reply)
+				send_param(i);
 		}
 		break;
 	}
@@ -496,6 +515,8 @@ static void parse(const uint8_t *b, ssize_t n) {
 		mavlink_status_t st;
 		if (mavlink_parse_char_buffer(&rxmsg, &rxst, b[i], &msg, &st) == MAVLINK_FRAMING_OK)
 			handle(&msg);
+		if (outage_now) /* the rest never arrived */
+			break;
 	}
 }
 
@@ -516,8 +537,11 @@ static bool tcp_listen(void) {
 
 /* the reboot: silent for boot_time; over TCP the connection and the listening
  * socket go away (connection refused), as a USB port vanishes */
-static void go_down(double now) {
-	fprintf(stderr, "rebooting (%.1f s)\n", boot_time);
+static void go_down(double now, bool reboot) {
+	if (reboot)
+		fprintf(stderr, "rebooting (%.1f s)\n", boot_time);
+	else
+		fprintf(stderr, "link down (%.1f s)\n", outage_time);
 	if (tcp_port) {
 		if (fd >= 0)
 			close(fd);
@@ -525,26 +549,34 @@ static void go_down(double now) {
 		close(listen_fd);
 		listen_fd = -1;
 	}
-	stream_idx = -1;
 	memset(&rxst, 0, sizeof rxst);
+	if (!reboot) {
+		booting	   = false;
+		down_until = now + outage_time;
+		return;
+	}
+	stream_idx = -1;
 	for (int i = 0; i < NP; i++)
 		if (strcmp(P[i].name, "STAT_BOOTCNT") == 0)
 			P[i].value++;
+	booting	   = true;
 	down_until = now + boot_time;
 }
 
 static void come_up(void) {
-	down_until	   = -1;
-	starting_until = now_s() + boot_time / 2;
+	down_until = -1;
+	if (booting)
+		starting_until = now_s() + boot_time / 2;
 	if (tcp_port && !tcp_listen())
 		stop = 1;
-	fprintf(stderr, "booted\n");
+	fprintf(stderr, booting ? "booted\n" : "link up\n");
 }
 
 static void usage(void) {
 	fprintf(stderr, "usage: fakevehicle [--px4] [--udp HOST:PORT | --tcp PORT | --pty]\n"
 					"                   [--params FILE] [--count N] [--loss PCT] [--rate N]\n"
-					"                   [--sysid N] [--v1] [--no-ftp] [--armed] [--boot-time S]\n");
+					"                   [--sysid N] [--v1] [--no-ftp] [--armed] [--boot-time S]\n"
+					"                   [--set-noreply N] [--outage-after K] [--outage S]\n");
 }
 
 int main(int argc, char **argv) {
@@ -552,22 +584,25 @@ int main(int argc, char **argv) {
 	int count						= 1000;
 	bool use_pty					= false;
 	static const struct option lo[] = {
-			{"px4",		  no_argument,		 0, 'x'},
-			{"ardupilot", no_argument,		 0, 'a'},
-			{"udp",		  required_argument, 0, 'u'},
-			{"tcp",		  required_argument, 0, 't'},
-			{"pty",		  no_argument,		 0, 'p'},
-			{"params",	  required_argument, 0, 'P'},
-			{"count",	  required_argument, 0, 'c'},
-			{"loss",	  required_argument, 0, 'l'},
-			{"rate",	  required_argument, 0, 'r'},
-			{"sysid",	  required_argument, 0, 's'},
-			{"v1",		  no_argument,		 0, '1'},
-			{"no-ftp",	  no_argument,		 0, 'F'},
-			{"armed",	  no_argument,		 0, 'A'},
-			{"boot-time", required_argument, 0, 'B'},
-			{"help",	  no_argument,		 0, 'h'},
-			{0,			  0,				 0, 0  },
+			{"px4",			 no_argument,		0, 'x'},
+			{"ardupilot",	 no_argument,		0, 'a'},
+			{"udp",			 required_argument, 0, 'u'},
+			{"tcp",			 required_argument, 0, 't'},
+			{"pty",			 no_argument,		0, 'p'},
+			{"params",		 required_argument, 0, 'P'},
+			{"count",		 required_argument, 0, 'c'},
+			{"loss",		 required_argument, 0, 'l'},
+			{"rate",		 required_argument, 0, 'r'},
+			{"sysid",		 required_argument, 0, 's'},
+			{"v1",			 no_argument,		0, '1'},
+			{"no-ftp",		 no_argument,		0, 'F'},
+			{"armed",		 no_argument,		0, 'A'},
+			{"boot-time",	 required_argument, 0, 'B'},
+			{"set-noreply",	 required_argument, 0, 'N'},
+			{"outage-after", required_argument, 0, 'O'},
+			{"outage",		 required_argument, 0, 'D'},
+			{"help",		 no_argument,		0, 'h'},
+			{0,				 0,					0, 0  },
 	};
 	int c;
 	while ((c = getopt_long(argc, argv, "h", lo, NULL)) != -1) {
@@ -613,6 +648,15 @@ int main(int argc, char **argv) {
 			break;
 		case '1':
 			v1 = true;
+			break;
+		case 'N':
+			set_noreply = atoi(optarg);
+			break;
+		case 'O':
+			outage_after = atoi(optarg);
+			break;
+		case 'D':
+			outage_time = atof(optarg);
 			break;
 		default:
 			usage();
@@ -690,7 +734,11 @@ int main(int argc, char **argv) {
 		double now = now_s();
 		if (reboot_at >= 0 && now >= reboot_at) {
 			reboot_at = -1;
-			go_down(now);
+			go_down(now, true);
+		}
+		if (outage_now) {
+			outage_now = false;
+			go_down(now, false);
 		}
 		if (down_until >= 0) {
 			if (now < down_until)

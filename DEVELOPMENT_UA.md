@@ -112,11 +112,16 @@ build/fakevehicle --px4 --tcp 5760           # PX4 (byte-wise) як TCP-серв
 build/fakevehicle --pty                      # друкує /dev/pts/N — емуляція серійного порту
 build/fakevehicle --no-ftp                   # без MAVFTP: перевірка запасного PARAM_REQUEST_LIST
 build/fakevehicle --armed                    # взведений: перезавантаження відхиляється
+build/fakevehicle --set-noreply 1000         # застосовує PARAM_SET, але луна губиться (на читання відповідає)
+build/fakevehicle --outage-after 3 --outage 5  # 3-й PARAM_SET застосовано без відповіді, потім зв'язку немає
+                                             # 5 с (TCP: з'єднання закрито, як USB; UDP: тиша, як радіомодем)
 ```
 
 `tools/ci/smoke.sh [КАТАЛОГ_ЗБІРКИ]` завантажує з нього параметри через `fpl --dump`: через MAVFTP, через
-`PARAM_REQUEST_LIST`, з 30% втрат пакетів і як PX4, і перевіряє, що всі шляхи дають ті самі значення
-(CI запускає його на ASan-збірці).
+`PARAM_REQUEST_LIST`, з 30% втрат пакетів і як PX4, і перевіряє, що всі шляхи дають ті самі значення.
+Потім записує через `fpl --set`: з підтвердженням луною, з відмовою, з утраченою луною, з обривом зв'язку
+посередині через TCP і через UDP (PX4) та з апаратом, що не повертається; після кожного запису `--dump` з того
+самого апарата перевіряє, що в ньому є те, що оголошено записаним (CI запускає його на ASan-збірці).
 
 PX4 SITL: `docker run --rm -it --network host px4io/px4-sitl:latest`, потім просто `fpl`.
 

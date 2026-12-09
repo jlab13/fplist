@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpl 0.2.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 20:32+0200\n"
+"POT-Creation-Date: 2026-12-09 14:49+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -34,7 +34,7 @@ msgstr ""
 msgid "Nothing to write - edit a value first (Enter)"
 msgstr ""
 
-#: src/app.c:98
+#: src/app.c:98 src/app.c:326
 #, c-format
 msgid "Writing %d parameter..."
 msgid_plural "Writing %d parameters..."
@@ -100,72 +100,81 @@ msgstr ""
 msgid "no metadata"
 msgstr ""
 
-#: src/app.c:337
+#: src/app.c:318
+#, c-format
+msgid "fpl: the vehicle has no parameter %s\n"
+msgstr ""
+
+#: src/app.c:410
 msgid "fpl: cannot initialise the terminal\n"
 msgstr ""
 
-#: src/app.c:341
+#: src/app.c:414
 msgid "Searching for vehicle...\n"
 msgstr ""
 
-#: src/app.c:402
+#: src/app.c:482
 #, c-format
 msgid "fpl: timeout (%s)\n"
 msgstr ""
 
-#: src/app.c:402
+#: src/app.c:483
 msgid "no vehicle found"
 msgstr ""
 
-#: src/app.c:402
+#: src/app.c:484
+msgid "parameter write"
+msgstr ""
+
+#: src/app.c:485
 msgid "parameter download"
 msgstr ""
 
-#: src/detect.c:176 src/ui.c:511
+#: src/detect.c:251 src/ui.c:511
 msgid "waiting"
 msgstr ""
 
-#: src/detect.c:203
+#: src/detect.c:278
 #, c-format
 msgid "UDP listen :%d"
 msgstr ""
 
-#: src/detect.c:260
+#: src/detect.c:335
 msgid "bootloader - waiting for firmware to start"
 msgstr ""
 
-#: src/detect.c:281
+#: src/detect.c:356
 #, c-format
 msgid "permission denied - add yourself to group '%s'"
 msgstr ""
 
-#: src/detect.c:289
+#: src/detect.c:364
 msgid "connecting..."
 msgstr ""
 
-#: src/detect.c:291
+#: src/detect.c:366
 msgid "listening, waiting for heartbeat"
 msgstr ""
 
-#: src/detect.c:293
+#: src/detect.c:368
 #, c-format
 msgid "open @%d, waiting for heartbeat"
 msgstr ""
 
-#: src/detect.c:319
+#: src/detect.c:394
 msgid "MAVLink traffic, no autopilot heartbeat yet"
 msgstr ""
 
-#: src/detect.c:326
+#: src/detect.c:401
 #, c-format
 msgid "vehicle found (sysid %u)"
 msgstr ""
 
-#: src/detect.c:357
+#: src/detect.c:432
 msgid "connected, waiting for heartbeat"
 msgstr ""
 
-#: src/main.c:15
+#: src/main.c:16
 msgid ""
 "Usage: fpl [options] [CONNECTION]\n"
 "\n"
@@ -176,7 +185,7 @@ msgid ""
 "(SITL).\n"
 msgstr ""
 
-#: src/main.c:22
+#: src/main.c:23
 msgid ""
 "CONNECTION:\n"
 "  /dev/ttyACM0[:BAUD]        serial port (also serial:/dev/ttyUSB0:57600)\n"
@@ -186,7 +195,7 @@ msgid ""
 "  tcp:[HOST:]PORT            TCP client (e.g. tcp:127.0.0.1:5760)\n"
 msgstr ""
 
-#: src/main.c:29
+#: src/main.c:30
 msgid ""
 "Options:\n"
 "  -b, --baud N          serial baud rate (default 115200)\n"
@@ -205,60 +214,69 @@ msgid ""
 "                        (default: from LANGUAGE / LC_MESSAGES)\n"
 "  -d, --dump            no UI: download parameters, print TSV to stdout, "
 "exit\n"
-"  -t, --timeout SEC     with --dump: give up after SEC seconds (default 90)\n"
+"      --set NAME=VALUE  no UI: write a parameter (can be repeated), print "
+"TSV\n"
+"                        of what the vehicle confirmed, exit (0: all "
+"confirmed)\n"
+"  -t, --timeout SEC     with --dump, --set: give up after SEC seconds "
+"(default 90)\n"
 "  -l, --list            list serial ports and how they are classified\n"
 "      --log FILE        write a debug log\n"
 "  -V, --version         print version\n"
 "  -h, --help            this help\n"
 msgstr ""
 
-#: src/main.c:57
+#: src/main.c:60
 msgid "No USB serial ports found.\n"
 msgstr ""
 
-#: src/main.c:63
+#: src/main.c:66
 msgid "flight controller"
 msgstr ""
 
-#: src/main.c:63
+#: src/main.c:66
 msgid "other"
 msgstr ""
 
-#: src/main.c:63
+#: src/main.c:66
 msgid "telemetry radio"
 msgstr ""
 
-#: src/main.c:65
+#: src/main.c:68
 msgid "  (bootloader)"
 msgstr ""
 
 #. TRANSLATORS: first %s is what was expected (baud rate, port, ...)
-#: src/main.c:75
+#: src/main.c:78 src/main.c:175
 #, c-format
 msgid "fpl: invalid %s '%s'\n"
 msgstr ""
 
-#: src/main.c:127
+#: src/main.c:131
 msgid "baud rate"
 msgstr ""
 
-#: src/main.c:130 src/main.c:133
+#: src/main.c:134 src/main.c:137
 msgid "system id"
 msgstr ""
 
-#: src/main.c:145 src/main.c:148
+#: src/main.c:149 src/main.c:152
 msgid "port"
 msgstr ""
 
-#: src/main.c:167
+#: src/main.c:186
 msgid "timeout"
 msgstr ""
 
-#: src/main.c:193
+#: src/main.c:212
 msgid "fpl: only one connection can be given\n"
 msgstr ""
 
-#: src/main.c:198
+#: src/main.c:217
+msgid "fpl: --dump and --set cannot be used together\n"
+msgstr ""
+
+#: src/main.c:221
 msgid "fpl: nothing to connect to (all auto-detect sources disabled)\n"
 msgstr ""
 
@@ -573,46 +591,46 @@ msgstr[1] ""
 msgid "Reboot the flight controller?"
 msgstr ""
 
-#: src/ui.c:876 src/ui.c:886
+#: src/ui.c:895 src/ui.c:905
 msgid "Showing all parameters"
 msgstr ""
 
-#: src/ui.c:878
+#: src/ui.c:897
 msgid "Default values are unknown for this vehicle"
 msgstr ""
 
-#: src/ui.c:880
+#: src/ui.c:899
 msgid "Showing parameters that differ from the default (n: all)"
 msgstr ""
 
-#: src/ui.c:886
+#: src/ui.c:905
 msgid "Showing modified parameters only (m: all)"
 msgstr ""
 
-#: src/ui.c:901
+#: src/ui.c:920
 #, c-format
 msgid "Reverted %s"
 msgstr ""
 
-#: src/ui.c:906
+#: src/ui.c:925
 msgid "Discard all parameter edits?"
 msgstr ""
 
-#: src/ui.c:918
+#: src/ui.c:937
 msgid "No translation of the parameter descriptions is available"
 msgstr ""
 
-#: src/ui.c:924
+#: src/ui.c:943
 #, c-format
 msgid "Parameter descriptions: original English%s"
 msgstr ""
 
-#: src/ui.c:924
+#: src/ui.c:943
 #, c-format
 msgid "Parameter descriptions: translation (%s)"
 msgstr ""
 
-#: src/ui.c:1000
+#: src/ui.c:1019
 #, c-format
 msgid "Discarded %d edit"
 msgid_plural "Discarded %d edits"
@@ -736,270 +754,301 @@ msgstr ""
 msgid "Value"
 msgstr ""
 
-#: src/ui_table.c:349
+#: src/ui_table.c:351
 msgid "(none)"
 msgstr ""
 
-#: src/ui_table.c:398
+#: src/ui_table.c:400
 #, c-format
 msgid " · range %s..%s"
 msgstr ""
 
-#: src/ui_table.c:403
+#: src/ui_table.c:405
 #, c-format
 msgid " · step %s"
 msgstr ""
 
-#: src/ui_table.c:409
+#: src/ui_table.c:411
 #, c-format
 msgid " · default %s"
 msgstr ""
 
-#: src/ui_table.c:414
+#: src/ui_table.c:416
 msgid " · reboot required"
 msgstr ""
 
-#: src/ui_table.c:416
+#: src/ui_table.c:418
 msgid " · read-only"
 msgstr ""
 
-#: src/ui_table.c:418
+#: src/ui_table.c:420
 msgid " · machine translation"
 msgstr ""
 
-#: src/ui_table.c:438
+#: src/ui_table.c:440
 #, c-format
 msgid " Vehicle: %s   →   new: %s%s"
 msgstr ""
 
-#: src/ui_table.c:439
+#: src/ui_table.c:441
 msgid "  (writing...)"
 msgstr ""
 
-#: src/ui_table.c:440
-msgid "  (write FAILED)"
+#: src/ui_table.c:442
+msgid "  (no answer - reading back...)"
 msgstr ""
 
-#: src/ui_table.c:441
-msgid "  (not written - press w)"
+#: src/ui_table.c:443
+msgid "  (NOT CONFIRMED - no answer; read back when the vehicle answers)"
 msgstr ""
 
 #: src/ui_table.c:444
+msgid "  (write FAILED)"
+msgstr ""
+
+#: src/ui_table.c:445
+msgid "  (not written - press w)"
+msgstr ""
+
+#: src/ui_table.c:448
 #, c-format
 msgid " Value: %s"
 msgstr ""
 
-#: src/ui_table.c:467
+#: src/ui_table.c:471
 msgid "(metadata loading...)"
 msgstr ""
 
-#: src/ui_table.c:467
+#: src/ui_table.c:471
 msgid "(no metadata for this parameter)"
 msgstr ""
 
-#: src/ui_table.c:507
+#: src/ui_table.c:511
 msgid "Downloading parameters..."
 msgstr ""
 
-#: src/ui_table.c:507
+#: src/ui_table.c:511
 msgid "No parameters received."
 msgstr ""
 
-#: src/ui_table.c:509
+#: src/ui_table.c:513
 msgid "No modified parameters (m: show all)."
 msgstr ""
 
-#: src/ui_table.c:511
+#: src/ui_table.c:515
 msgid "All parameters have their default values (n: show all)."
 msgstr ""
 
-#: src/ui_table.c:512
+#: src/ui_table.c:516
 msgid "Default values are unknown for this vehicle (n: show all)."
 msgstr ""
 
-#: src/ui_table.c:514
+#: src/ui_table.c:518
 msgid "No parameters in this group (Esc: all groups)."
 msgstr ""
 
-#: src/ui_table.c:516
+#: src/ui_table.c:520
 #, c-format
 msgid "No parameters match \"%s\" (Esc clears the search)."
 msgstr ""
 
-#: src/vehicle.c:125
+#: src/vehicle.c:141
+#, c-format
+msgid "%s: the vehicle has the new value"
+msgstr ""
+
+#: src/vehicle.c:173
+#, c-format
+msgid "Write %s failed (vehicle value %s)"
+msgstr ""
+
+#: src/vehicle.c:194
 #, c-format
 msgid "Downloaded %d parameter in %.1f s"
 msgid_plural "Downloaded %d parameters in %.1f s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:128
+#: src/vehicle.c:197
 #, c-format
 msgid "Parameter download incomplete: %d of %d received"
 msgstr ""
 
-#: src/vehicle.c:203
+#: src/vehicle.c:263
 msgid "temporarily rejected"
 msgstr ""
 
-#: src/vehicle.c:205
+#: src/vehicle.c:265
 msgid "denied"
 msgstr ""
 
-#: src/vehicle.c:207
+#: src/vehicle.c:267
 msgid "not supported"
 msgstr ""
 
-#: src/vehicle.c:209
+#: src/vehicle.c:269
 msgid "failed"
 msgstr ""
 
-#: src/vehicle.c:211
+#: src/vehicle.c:271
 msgid "refused"
 msgstr ""
 
-#: src/vehicle.c:244
+#: src/vehicle.c:304
 msgid "Waiting for the flight controller to restart..."
 msgstr ""
 
-#: src/vehicle.c:256
+#: src/vehicle.c:316
 msgid "The flight controller is rebooting..."
 msgstr ""
 
-#: src/vehicle.c:271
+#: src/vehicle.c:331
 #, c-format
 msgid "The flight controller refused to reboot (%s)"
 msgstr ""
 
-#: src/vehicle.c:284
+#: src/vehicle.c:344
 msgid "The flight controller did not answer the reboot command"
 msgstr ""
 
-#: src/vehicle.c:292
+#: src/vehicle.c:352
 msgid "The flight controller has not come back yet - still waiting"
 msgstr ""
 
-#: src/vehicle.c:347
+#: src/vehicle.c:407
 msgid "The flight controller has restarted - reloading the parameters"
 msgstr ""
 
-#: src/vehicle.c:350
+#: src/vehicle.c:410
 #, c-format
 msgid "Reconnected via %s"
 msgstr ""
 
-#: src/vehicle.c:352
+#: src/vehicle.c:412
 msgid "Vehicle heartbeat restored"
 msgstr ""
 
-#: src/vehicle.c:478
+#: src/vehicle.c:541
 #, c-format
 msgid "Link lost (%s) - reconnecting"
 msgstr ""
 
-#: src/vehicle.c:548
+#: src/vehicle.c:613
 #, c-format
 msgid "Downloaded %d parameter via MAVFTP in %.1f s"
 msgid_plural "Downloaded %d parameters via MAVFTP in %.1f s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:561
+#: src/vehicle.c:626
 #, c-format
 msgid "MAVFTP unavailable (%s), using PARAM_REQUEST_LIST"
 msgstr ""
 
-#: src/vehicle.c:601
-msgid "No response to parameter list request"
-msgstr ""
-
-#: src/vehicle.c:658
+#: src/vehicle.c:692
 #, c-format
-msgid "Write %s failed (vehicle value %s)"
-msgstr ""
-
-#: src/vehicle.c:673
-#, c-format
-msgid "Wrote %d of %d parameter, %d failed"
-msgid_plural "Wrote %d of %d parameters, %d failed"
+msgid "Reading back %d unconfirmed parameter..."
+msgid_plural "Reading back %d unconfirmed parameters..."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:676
+#: src/vehicle.c:719
+msgid " - reboot required for changes to take effect (R)"
+msgstr ""
+
+#: src/vehicle.c:722
+#, c-format
+msgid "Wrote %d of %d parameter: %d failed, %d not confirmed%s"
+msgid_plural "Wrote %d of %d parameters: %d failed, %d not confirmed%s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/vehicle.c:724
+msgid " - they will be read back when the vehicle answers"
+msgstr ""
+
+#: src/vehicle.c:727
+#, c-format
+msgid "Wrote %d parameter (%d confirmed by reading back)%s"
+msgid_plural "Wrote %d parameters (%d confirmed by reading back)%s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/vehicle.c:731
 #, c-format
 msgid "Wrote %d parameter%s"
 msgid_plural "Wrote %d parameters%s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:677
-msgid " - reboot required for changes to take effect (R)"
+#: src/vehicle.c:743
+msgid "No response to parameter list request"
 msgstr ""
 
-#: src/vehicle.c:709
+#: src/vehicle.c:848
 msgid "No heartbeat from the vehicle"
 msgstr ""
 
-#: src/vehicle.c:746
+#: src/vehicle.c:885
 msgid "Plane"
 msgstr ""
 
-#: src/vehicle.c:748
+#: src/vehicle.c:887
 msgid "Quadrotor"
 msgstr ""
 
-#: src/vehicle.c:750
+#: src/vehicle.c:889
 msgid "Coaxial"
 msgstr ""
 
-#: src/vehicle.c:752
+#: src/vehicle.c:891
 msgid "Helicopter"
 msgstr ""
 
-#: src/vehicle.c:754
+#: src/vehicle.c:893
 msgid "Antenna tracker"
 msgstr ""
 
-#: src/vehicle.c:756
+#: src/vehicle.c:895
 msgid "Airship"
 msgstr ""
 
-#: src/vehicle.c:758
+#: src/vehicle.c:897
 msgid "Rover"
 msgstr ""
 
-#: src/vehicle.c:760
+#: src/vehicle.c:899
 msgid "Boat"
 msgstr ""
 
-#: src/vehicle.c:762
+#: src/vehicle.c:901
 msgid "Submarine"
 msgstr ""
 
-#: src/vehicle.c:764
+#: src/vehicle.c:903
 msgid "Hexarotor"
 msgstr ""
 
-#: src/vehicle.c:766
+#: src/vehicle.c:905
 msgid "Octorotor"
 msgstr ""
 
-#: src/vehicle.c:768
+#: src/vehicle.c:907
 msgid "Tricopter"
 msgstr ""
 
-#: src/vehicle.c:770
+#: src/vehicle.c:909
 msgid "Dodecarotor"
 msgstr ""
 
-#: src/vehicle.c:772
+#: src/vehicle.c:911
 msgid "Decarotor"
 msgstr ""
 
-#: src/vehicle.c:780
+#: src/vehicle.c:919
 msgid "VTOL"
 msgstr ""
 
-#: src/vehicle.c:782
+#: src/vehicle.c:921
 msgid "Vehicle"
 msgstr ""

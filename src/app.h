@@ -28,6 +28,14 @@ typedef struct app_opts {
 	bool no_ftp; /* never use MAVFTP for parameters */
 	bool dump;	 /* headless: print parameters and exit */
 	double dump_timeout;
+	/* headless: write these and report what the vehicle has */
+	struct app_set {
+		char name[17];
+		double value;
+		int idx;		/* in ps, -1: no such parameter */
+		bool unchanged; /* the vehicle had that value already */
+	} *sets;
+	int nsets;
 } app_opts_t;
 
 typedef enum { PHASE_DETECT, PHASE_VEHICLE } app_phase_t;
@@ -52,6 +60,7 @@ typedef struct app {
 	bool tui;
 	bool quit;
 	int exit_code;
+	bool sets_started; /* --set: the writes are queued */
 
 	char msg[256];
 	int msg_level;

@@ -100,6 +100,24 @@ static void send_param_set(vehicle_t *v, param_t *p) {
 	LOG("vehicle: PARAM_SET %s = %.9g (try %d)", p->name, p->pending_value, p->wtries);
 }
 
+/* PARAM_REQUEST_READ by name: what the vehicle has now, when the echo of the
+ * PARAM_SET did not come (it may be the echo that got lost) */
+static void send_read_back(vehicle_t *v, param_t *p) {
+	mavlink_message_t msg;
+	mavlink_param_request_read_t r = {
+			.target_system	  = v->sysid,
+			.target_component = v->compid,
+			.param_index	  = -1,
+	};
+	memcpy(r.param_id, p->name, strnlen(p->name, sizeof r.param_id));
+	mavlink_msg_param_request_read_encode_status(v->gcs_sysid, v->gcs_compid, &v->link.tx_status, &msg, &r);
+	link_send(&v->link, &msg);
+	p->wstate	= PW_VERIFY;
+	p->wsent_at = now_s();
+	p->wtries++;
+	LOG("vehicle: reading back %s (try %d)", p->name, p->wtries);
+}
+
 /* ------------------------------------------------------------------------ */
 /* receiving                                                                  */
 
@@ -107,6 +125,57 @@ static bool values_equal(uint8_t type, double a, double b) {
 	if (param_type_is_int(type))
 		return llround(a) == llround(b);
 	return (float)a == (float)b || fabs(a - b) <= 1e-7 * MAX(fabs(a), fabs(b));
+}
+
+static void writes_interrupted(vehicle_t *v);
+static void writes_resume(vehicle_t *v);
+
+static void write_confirmed(vehicle_t *v, param_t *p, bool read_back) {
+	p->wstate		= PW_NONE;
+	p->pending		= false;
+	p->wreadback	= read_back;
+	p->winterrupted = false;
+	v->ps->revision++;
+	LOG("vehicle: %s written OK%s", p->name, read_back ? " (read back)" : "");
+	if (!p->wbatch) /* not while writing: a reload found it */
+		vmsg(v, MSG_OK, _("%s: the vehicle has the new value"), p->name);
+}
+
+/* A value of p has just come from the vehicle: does it settle the write? */
+static void write_check(vehicle_t *v, param_t *p) {
+	bool same = values_equal(p->type, p->value, p->pending_value);
+	switch (p->wstate) {
+	case PW_SENT: /* the echo; with another value the retries go on */
+		if (same)
+			write_confirmed(v, p, false);
+		break;
+	case PW_VERIFY:
+	case PW_UNCONFIRMED:
+	case PW_FAILED: /* what the vehicle has now: read back or downloaded */
+		if (!p->pending) {
+			p->wstate = PW_NONE;
+		} else if (same) {
+			write_confirmed(v, p, true);
+		} else if (p->winterrupted && p->wstate != PW_FAILED) {
+			/* the link went away before the PARAM_SET arrived: send it again */
+			p->winterrupted = false;
+			p->wstate		= PW_QUEUED;
+			p->wtries		= 0;
+			p->wbatch		= true;
+			v->w_active		= true;
+			v->ps->revision++;
+			LOG("vehicle: %s did not arrive, writing it again", p->name);
+		} else if (p->wstate != PW_FAILED) {
+			p->wstate = PW_FAILED;
+			v->ps->revision++;
+			char cur[32];
+			param_format(p, p->value, cur, sizeof cur);
+			vmsg(v, MSG_ERR, _("Write %s failed (vehicle value %s)"), p->name, cur);
+		}
+		break;
+	default:
+		break;
+	}
 }
 
 static void redecode_all(vehicle_t *v) {
@@ -152,16 +221,7 @@ static void on_param_value(vehicle_t *v, const mavlink_message_t *msg) {
 		ps_mark_index(ps, pv.param_index);
 	}
 
-	if (p->wstate == PW_SENT && values_equal(p->type, p->value, p->pending_value)) {
-		p->wstate  = PW_NONE;
-		p->pending = false;
-		v->w_ok++;
-		if (p->meta && p->meta->reboot_required)
-			v->w_reboot_needed = true;
-		LOG("vehicle: %s written OK", p->name);
-	} else if (!p->pending && p->wstate == PW_FAILED) {
-		p->wstate = PW_NONE;
-	}
+	write_check(v, p);
 
 	if (v->pdl == PDL_LISTING) {
 		v->pdl_last_rx = now_s();
@@ -351,6 +411,8 @@ static void on_message(void *ctx, link_t *l, const mavlink_message_t *msg) {
 		} else if (!was_alive) {
 			vmsg(v, MSG_OK, "%s", _("Vehicle heartbeat restored"));
 		}
+		if (!was_alive && v->rb == RB_IDLE)
+			writes_resume(v);
 		break;
 	}
 	case MAVLINK_MSG_ID_COMMAND_ACK:
@@ -453,7 +515,8 @@ void vehicle_close(vehicle_t *v) {
 	v->link_up = false;
 }
 
-bool vehicle_alive(const vehicle_t *v, double now) { return v->link_up && now - v->last_hb_rx < HB_TIMEOUT; }
+/* heard lately, and since the link was (re)opened */
+bool vehicle_alive(const vehicle_t *v, double now) { return v->link_up && !v->reconnecting && now - v->last_hb_rx < HB_TIMEOUT; }
 
 bool vehicle_armed(const vehicle_t *v) { return v->base_mode & MAV_MODE_FLAG_SAFETY_ARMED; }
 
@@ -477,6 +540,7 @@ void vehicle_service(vehicle_t *v, short revents) {
 		else if (!v->reconnecting)
 			vmsg(v, MSG_ERR, _("Link lost (%s) - reconnecting"), v->link.err);
 		v->reconnecting = true;
+		writes_interrupted(v);
 	}
 }
 
@@ -529,6 +593,7 @@ static void pck_param(void *ctx, const char *name, uint8_t type, double value, b
 	p->have_value	  = true;
 	p->fw_has_default = has_default;
 	p->fw_default	  = def;
+	write_check(v, p);
 }
 
 static void tick_ftp(vehicle_t *v, double now) {
@@ -564,20 +629,20 @@ static void tick_ftp(vehicle_t *v, double now) {
 }
 
 int vehicle_write_pending(vehicle_t *v) {
-	if (vehicle_writes_in_flight(v) == 0) {
-		v->w_total = v->w_ok = v->w_failed = 0;
-		v->w_reboot_needed				   = false;
-	}
 	int n = 0;
 	for (int i = 0; i < v->ps->n; i++) {
 		param_t *p = &v->ps->v[i];
-		if (!p->pending || p->wstate == PW_SENT || p->wstate == PW_QUEUED)
+		if (!p->pending || PW_BUSY(p->wstate))
 			continue;
-		p->wstate = PW_QUEUED;
-		p->wtries = 0;
+		p->wstate		= PW_QUEUED;
+		p->wtries		= 0;
+		p->wbatch		= true;
+		p->wreadback	= false;
+		p->winterrupted = false;
 		n++;
 	}
-	v->w_total += n;
+	if (n)
+		v->w_active = true;
 	v->ps->revision++;
 	return n;
 }
@@ -585,8 +650,84 @@ int vehicle_write_pending(vehicle_t *v) {
 int vehicle_writes_in_flight(const vehicle_t *v) {
 	int n = 0;
 	for (int i = 0; i < v->ps->n; i++)
-		n += v->ps->v[i].wstate == PW_QUEUED || v->ps->v[i].wstate == PW_SENT;
+		n += PW_BUSY(v->ps->v[i].wstate);
 	return n;
+}
+
+/* No link or no heartbeat: what was sent may or may not have arrived. Queued
+ * writes wait for the vehicle; the rest are read back once it is heard again. */
+static void writes_interrupted(vehicle_t *v) {
+	int n = 0;
+	for (int i = 0; i < v->ps->n; i++) {
+		param_t *p = &v->ps->v[i];
+		if (p->wstate == PW_SENT || p->wstate == PW_VERIFY) {
+			p->wstate		= PW_UNCONFIRMED;
+			p->winterrupted = true;
+			n++;
+		}
+	}
+	if (n) {
+		v->ps->revision++;
+		LOG("vehicle: %d writes interrupted, not confirmed", n);
+	}
+}
+
+/* The vehicle is heard again: read back the writes it never answered. */
+static void writes_resume(vehicle_t *v) {
+	int n = 0;
+	for (int i = 0; i < v->ps->n; i++) {
+		param_t *p = &v->ps->v[i];
+		if (p->wstate != PW_UNCONFIRMED || !p->pending)
+			continue;
+		p->wstate	= PW_VERIFY;
+		p->wtries	= 0;
+		p->wsent_at = 0;
+		p->wbatch	= true;
+		n++;
+	}
+	if (!n)
+		return;
+	v->w_active = true;
+	v->ps->revision++;
+	vmsg(v, MSG_INFO, ngettext("Reading back %d unconfirmed parameter...", "Reading back %d unconfirmed parameters...", n), n);
+}
+
+/* Everything of the write has an outcome: confirmed, failed, or no answer. */
+static void writes_report(vehicle_t *v) {
+	int total = 0, ok = 0, read_back = 0, failed = 0, unconfirmed = 0;
+	bool reboot = false;
+	for (int i = 0; i < v->ps->n; i++) {
+		param_t *p = &v->ps->v[i];
+		if (!p->wbatch)
+			continue;
+		p->wbatch = false;
+		total++;
+		if (p->wstate == PW_FAILED) {
+			failed++;
+		} else if (p->wstate == PW_UNCONFIRMED) {
+			unconfirmed++;
+		} else if (!p->pending) {
+			ok++;
+			read_back += p->wreadback;
+			reboot |= p->meta && p->meta->reboot_required;
+		}
+	}
+	v->w_active = false;
+	v->ps->revision++;
+	if (!total)
+		return;
+	const char *rb = reboot ? _(" - reboot required for changes to take effect (R)") : "";
+	if (failed || unconfirmed)
+		vmsg(v, MSG_ERR,
+				ngettext("Wrote %d of %d parameter: %d failed, %d not confirmed%s",
+						"Wrote %d of %d parameters: %d failed, %d not confirmed%s", total),
+				ok, total, failed, unconfirmed, unconfirmed ? _(" - they will be read back when the vehicle answers") : "");
+	else if (read_back)
+		vmsg(v, MSG_OK,
+				ngettext("Wrote %d parameter (%d confirmed by reading back)%s", "Wrote %d parameters (%d confirmed by reading back)%s", ok),
+				ok, read_back, rb);
+	else
+		vmsg(v, MSG_OK, ngettext("Wrote %d parameter%s", "Wrote %d parameters%s", ok), ok, rb);
 }
 
 static void tick_download(vehicle_t *v, double now) {
@@ -637,30 +778,39 @@ static void tick_download(vehicle_t *v, double now) {
 
 static void tick_writes(vehicle_t *v, double now) {
 	paramset_t *ps = v->ps;
+	if (!v->w_active)
+		return;
+	/* no heartbeat (UDP, a radio out of range): no answer can come */
+	bool alive = vehicle_alive(v, now);
+	if (!alive)
+		writes_interrupted(v);
 	int in_flight = 0, queued = 0;
 	for (int i = 0; i < ps->n; i++) {
 		param_t *p = &ps->v[i];
-		if (p->wstate == PW_SENT) {
-			if (now - p->wsent_at < WRITE_TIMEOUT) {
-				in_flight++;
-				continue;
-			}
-			if (p->wtries < WRITE_TRIES) {
-				send_param_set(v, p);
-				in_flight++;
-				continue;
-			}
-			p->wstate = PW_FAILED;
-			v->w_failed++;
-			ps->revision++;
-			char cur[32];
-			param_format(p, p->value, cur, sizeof cur);
-			vmsg(v, MSG_ERR, _("Write %s failed (vehicle value %s)"), p->name, cur);
-		} else if (p->wstate == PW_QUEUED) {
+		if (p->wstate == PW_QUEUED)
 			queued++;
+		if (p->wstate != PW_SENT && p->wstate != PW_VERIFY)
+			continue;
+		in_flight++;
+		if (now - p->wsent_at < WRITE_TIMEOUT)
+			continue;
+		if (p->wtries < WRITE_TRIES) {
+			if (p->wstate == PW_SENT)
+				send_param_set(v, p);
+			else
+				send_read_back(v, p);
+		} else if (p->wstate == PW_SENT) { /* maybe only the echoes got lost */
+			p->wtries = 0;
+			send_read_back(v, p);
+			ps->revision++;
+		} else {
+			p->wstate = PW_UNCONFIRMED;
+			in_flight--;
+			ps->revision++;
+			LOG("vehicle: %s: no answer, not confirmed", p->name);
 		}
 	}
-	for (int i = 0; i < ps->n && in_flight < WRITE_IN_FLIGHT && queued > 0; i++) {
+	for (int i = 0; i < ps->n && alive && in_flight < WRITE_IN_FLIGHT && queued > 0; i++) {
 		param_t *p = &ps->v[i];
 		if (p->wstate == PW_QUEUED) {
 			send_param_set(v, p);
@@ -668,16 +818,8 @@ static void tick_writes(vehicle_t *v, double now) {
 			queued--;
 		}
 	}
-	if (v->w_total && in_flight == 0 && queued == 0) {
-		if (v->w_failed)
-			vmsg(v, MSG_ERR, ngettext("Wrote %d of %d parameter, %d failed", "Wrote %d of %d parameters, %d failed", v->w_total), v->w_ok,
-					v->w_total, v->w_failed);
-		else
-			vmsg(v, MSG_OK, ngettext("Wrote %d parameter%s", "Wrote %d parameters%s", v->w_ok), v->w_ok,
-					v->w_reboot_needed ? _(" - reboot required for changes to take effect (R)") : "");
-		v->w_total = 0;
-		ps->revision++;
-	}
+	if (in_flight == 0 && queued == 0)
+		writes_report(v);
 }
 
 void vehicle_tick(vehicle_t *v, double now) {
@@ -695,10 +837,6 @@ void vehicle_tick(vehicle_t *v, double now) {
 		v->link_up		= true;
 		v->reconnecting = true;
 		LOG("vehicle: link re-opened: %s", v->link.name);
-		/* resend anything that was in flight */
-		for (int i = 0; i < v->ps->n; i++)
-			if (v->ps->v[i].wstate == PW_SENT)
-				v->ps->v[i].wsent_at = 0;
 	}
 	if (v->link.connecting)
 		return;

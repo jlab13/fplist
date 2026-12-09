@@ -76,6 +76,7 @@ fpl udpout:192.168.4.1:14550 # send to a given address
 fpl tcp:127.0.0.1:5760       # ArduPilot SITL
 fpl --list                   # show the serial ports found and how they are classified
 fpl --dump > params.tsv      # no UI: download the parameters, print TSV and exit
+fpl --set MPC_XY_VEL_MAX=10 --set MIS_TAKEOFF_ALT=5 udp:14550   # no UI: write, print what was confirmed
 ```
 
 More options: `fpl --help`. The language of the interface follows `LANG`: `LANG=uk_UA.UTF-8 fpl` for Ukrainian.
@@ -118,6 +119,28 @@ If `/dev/ttyACM*` can't be opened, the search screen tells you which group to jo
   until that answer arrives.
 - Writing: `PARAM_SET`, up to 8 at a time, confirmed by a `PARAM_VALUE` echo with the same value,
   4 attempts with a 1.2 s timeout. If the vehicle returns another value, it is shown as an error.
+
+### When a write gets no answer
+
+A `PARAM_SET` without an echo does not tell whether the vehicle took the value: it may be the echo that got lost.
+fpl never reports such a write as failed (or as written) without asking the vehicle:
+
+- After 4 attempts without an echo, the value is read back (`PARAM_REQUEST_READ` by name, 4 attempts). The new
+  value there means it was written ("confirmed by reading back"); another value means it was not, and that value
+  is shown as the vehicle's.
+- If the link drops or the heartbeat stops in the middle of a write (USB pulled, a radio out of range), the
+  values in flight become **not confirmed** (orange, "NOT CONFIRMED" under the table); the table keeps showing
+  the value read before. Writes not sent yet wait.
+- When the vehicle is heard again, the not-confirmed values are read back: those the vehicle has are confirmed,
+  those that never arrived are written again, and then the queued ones go out.
+- The status line sums it up, e.g. `Wrote 12 of 20 parameters: 0 failed, 8 not confirmed - they will be read
+  back when the vehicle answers`, and then `Wrote 8 parameters (1 confirmed by reading back)`.
+- A reload (`r`) settles them too: a "write FAILED" whose value the vehicle does have turns into written.
+
+`--set NAME=VALUE` (repeatable) does the same without the UI and prints a TSV with the value asked for, the
+vehicle's value (`?` when not known) and the result: `ok`, `ok-readback`, `unchanged`, `failed`,
+`unconfirmed`, `not-sent` or `unknown` (no such parameter). It waits for a vehicle that went away until
+`--timeout`. The exit code is 0 when every value is confirmed, 4 when not, 3 on a timeout.
 - `STATUSTEXT` messages from the flight controller appear in the status line.
 
 ## Rebooting the flight controller

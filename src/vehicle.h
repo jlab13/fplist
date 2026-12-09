@@ -76,8 +76,7 @@ typedef struct vehicle {
 	bool via_ftp;	   /* last complete download came over MAVFTP */
 
 	/* write session statistics */
-	int w_total, w_ok, w_failed;
-	bool w_reboot_needed;
+	bool w_active; /* a write is being done: report it when it ends */
 
 	/* reboot */
 	reboot_state_t rb;

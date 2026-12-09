@@ -9,11 +9,17 @@
 #define PARAM_NAME_LEN 16
 
 typedef enum {
-	PW_NONE = 0, /* nothing to write */
-	PW_QUEUED,	 /* user asked to write, not sent yet */
-	PW_SENT,	 /* PARAM_SET in flight, waiting for PARAM_VALUE echo */
-	PW_FAILED,	 /* gave up / vehicle answered with another value */
+	PW_NONE = 0,	/* nothing to write */
+	PW_QUEUED,		/* user asked to write, not sent yet */
+	PW_SENT,		/* PARAM_SET in flight, waiting for PARAM_VALUE echo */
+	PW_VERIFY,		/* no echo: reading the value back (PARAM_REQUEST_READ) */
+	PW_UNCONFIRMED, /* no answer at all: the vehicle may or may not have the
+					 * new value; read back when the vehicle is heard again */
+	PW_FAILED,		/* the vehicle has another value (echo or read back) */
 } pwrite_state_t;
+
+/* the write is still being worked on: the value can't be edited */
+#define PW_BUSY(s) ((s) == PW_QUEUED || (s) == PW_SENT || (s) == PW_VERIFY)
 
 typedef struct param {
 	char name[PARAM_NAME_LEN + 1];
@@ -28,6 +34,9 @@ typedef struct param {
 	pwrite_state_t wstate;
 	double wsent_at;
 	int wtries;
+	bool wbatch;	   /* part of the write being reported */
+	bool wreadback;	   /* confirmed by reading it back, not by the echo */
+	bool winterrupted; /* the link went away while it was being written */
 
 	bool fav;
 	const param_meta_t *meta; /* may be NULL */

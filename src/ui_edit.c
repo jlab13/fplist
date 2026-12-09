@@ -151,7 +151,7 @@ void ui_begin_edit(app_t *a, int pidx) {
 	param_t *p = &a->ps.v[pidx];
 	if (!p->have_value)
 		return;
-	if (p->wstate == PW_SENT || p->wstate == PW_QUEUED) {
+	if (PW_BUSY(p->wstate)) {
 		app_msg(a, MSG_WARN, _("%s is being written"), p->name);
 		return;
 	}

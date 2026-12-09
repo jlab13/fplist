@@ -114,10 +114,16 @@ build/fakevehicle --px4 --tcp 5760           # PX4 (byte-wise) as a TCP server
 build/fakevehicle --pty                      # prints /dev/pts/N — emulates a serial port
 build/fakevehicle --no-ftp                   # no MAVFTP: exercises the PARAM_REQUEST_LIST fallback
 build/fakevehicle --armed                    # armed: a reboot is refused
+build/fakevehicle --set-noreply 1000         # applies PARAM_SET but the echo is lost (reads are answered)
+build/fakevehicle --outage-after 3 --outage 5  # the 3rd PARAM_SET is applied, not answered, then the link
+                                             # is gone for 5 s (TCP: closed, like USB; UDP: silent, like a radio)
 ```
 
 `tools/ci/smoke.sh [BUILD_DIR]` downloads the parameters with `fpl --dump` from it over MAVFTP, over
-`PARAM_REQUEST_LIST`, with 30% packet loss and as PX4, and checks that every path gives the same values
+`PARAM_REQUEST_LIST`, with 30% packet loss and as PX4, and checks that every path gives the same values.
+Then it writes with `fpl --set`: confirmed by the echo, refused, with every echo lost, with the link going away
+in the middle over TCP and over UDP (PX4), and with a vehicle that never comes back; after each write a
+`--dump` from the same fake vehicle checks that it has what was reported as written
 (CI runs it on an ASan build).
 
 PX4 SITL: `docker run --rm -it --network host px4io/px4-sitl:latest`, then just `fpl`.

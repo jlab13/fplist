@@ -1,6 +1,7 @@
 /* fpl (Full Parameter List) - terminal parameter editor for ArduPilot and PX4 over MAVLink. */
 #include <getopt.h>
 #include <locale.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -42,7 +43,9 @@ static void usage(FILE *f) {
 			"      --meta-lang LANG  PX4 metadata translation, e.g. uk_UA; en = none\n"
 			"                        (default: from LANGUAGE / LC_MESSAGES)\n"
 			"  -d, --dump            no UI: download parameters, print TSV to stdout, exit\n"
-			"  -t, --timeout SEC     with --dump: give up after SEC seconds (default 90)\n"
+			"      --set NAME=VALUE  no UI: write a parameter (can be repeated), print TSV\n"
+			"                        of what the vehicle confirmed, exit (0: all confirmed)\n"
+			"  -t, --timeout SEC     with --dump, --set: give up after SEC seconds (default 90)\n"
 			"  -l, --list            list serial ports and how they are classified\n"
 			"      --log FILE        write a debug log\n"
 			"  -V, --version         print version\n"
@@ -97,7 +100,7 @@ int main(int argc, char **argv) {
 	o->dump_timeout				= 90;
 	snprintf(o->meta_lang, sizeof o->meta_lang, "auto");
 
-	enum { O_GCS = 1000, O_NOSER, O_NOUDP, O_NOTCP, O_UDPP, O_TCPP, O_OFFLINE, O_LOG, O_MLANG, O_NOFTP };
+	enum { O_GCS = 1000, O_NOSER, O_NOUDP, O_NOTCP, O_UDPP, O_TCPP, O_OFFLINE, O_LOG, O_MLANG, O_NOFTP, O_SET };
 	static const struct option lo[] = {
 			{"baud",	  required_argument, 0, 'b'		 },
 			{"sysid",	  required_argument, 0, 's'		 },
@@ -112,6 +115,7 @@ int main(int argc, char **argv) {
 			{"meta-lang", required_argument, 0, O_MLANG	 },
 			{"no-ftp",	  no_argument,		 0, O_NOFTP	 },
 			{"dump",	  no_argument,		 0, 'd'		 },
+			{"set",		  required_argument, 0, O_SET	 },
 			{"timeout",	  required_argument, 0, 't'		 },
 			{"list",	  no_argument,		 0, 'l'		 },
 			{"log",		  required_argument, 0, O_LOG	 },
@@ -163,6 +167,21 @@ int main(int argc, char **argv) {
 		case 'd':
 			o->dump = true;
 			break;
+		case O_SET: {
+			const char *eq = strchr(optarg, '=');
+			char *end	   = NULL;
+			double val	   = eq ? strtod(eq + 1, &end) : 0;
+			if (!eq || eq == optarg || eq - optarg > 16 || end == eq + 1 || *end || !isfinite(val)) {
+				fprintf(stderr, _("fpl: invalid %s '%s'\n"), "--set NAME=VALUE", optarg);
+				return 2;
+			}
+			o->sets			   = xrealloc(o->sets, (size_t)(o->nsets + 1) * sizeof *o->sets);
+			struct app_set *st = &o->sets[o->nsets++];
+			memset(st, 0, sizeof *st);
+			memcpy(st->name, optarg, (size_t)(eq - optarg));
+			st->value = val;
+			break;
+		}
 		case 't':
 			o->dump_timeout = parse_int(optarg, 1, 86400, _("timeout"));
 			break;
@@ -193,6 +212,10 @@ int main(int argc, char **argv) {
 			fputs(_("fpl: only one connection can be given\n"), stderr);
 			return 2;
 		}
+	}
+	if (o->dump && o->nsets) {
+		fputs(_("fpl: --dump and --set cannot be used together\n"), stderr);
+		return 2;
 	}
 	if (!o->forced && !o->serial && !o->udp && !o->tcp) {
 		fputs(_("fpl: nothing to connect to (all auto-detect sources disabled)\n"), stderr);

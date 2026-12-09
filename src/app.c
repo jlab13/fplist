@@ -44,7 +44,7 @@ static bool values_same(const param_t *p, double a, double b) {
 
 bool app_set_pending(app_t *a, int idx, double v) {
 	param_t *p = &a->ps.v[idx];
-	if (p->wstate == PW_SENT || p->wstate == PW_QUEUED) {
+	if (PW_BUSY(p->wstate)) {
 		app_msg(a, MSG_WARN, _("%s is being written, try again in a moment"), p->name);
 		return false;
 	}
@@ -62,7 +62,7 @@ bool app_set_pending(app_t *a, int idx, double v) {
 
 void app_clear_pending(app_t *a, int idx) {
 	param_t *p = &a->ps.v[idx];
-	if (p->wstate == PW_SENT || p->wstate == PW_QUEUED)
+	if (PW_BUSY(p->wstate))
 		return;
 	p->pending = false;
 	p->wstate  = PW_NONE;
@@ -306,6 +306,79 @@ static bool dump_finished(app_t *a, double now) {
 }
 
 /* ------------------------------------------------------------------------ */
+/* headless write (--set)                                                     */
+
+static void sets_start(app_t *a) {
+	int n = 0;
+	for (int k = 0; k < a->opt.nsets; k++) {
+		struct app_set *s = &a->opt.sets[k];
+		s->idx			  = ps_find(&a->ps, s->name);
+		if (s->idx < 0 || !a->ps.v[s->idx].have_value) {
+			s->idx = -1;
+			fprintf(stderr, _("fpl: the vehicle has no parameter %s\n"), s->name);
+			continue;
+		}
+		s->unchanged = !app_set_pending(a, s->idx, s->value);
+		n += !s->unchanged;
+	}
+	a->sets_started = true;
+	if (n && vehicle_write_pending(&a->veh))
+		app_msg(a, MSG_INFO, ngettext("Writing %d parameter...", "Writing %d parameters...", n), n);
+}
+
+/* Every write has an outcome; one not confirmed waits while the vehicle is
+ * silent: it is read back when the vehicle is heard again. */
+static bool sets_finished(app_t *a, double now) {
+	bool alive = vehicle_alive(&a->veh, now);
+	for (int k = 0; k < a->opt.nsets; k++) {
+		const struct app_set *s = &a->opt.sets[k];
+		if (s->idx < 0)
+			continue;
+		const param_t *p = &a->ps.v[s->idx];
+		if (PW_BUSY(p->wstate) || (p->wstate == PW_UNCONFIRMED && !alive))
+			return false;
+	}
+	return true;
+}
+
+/* TSV: Command, the value asked for, the vehicle's value ("?" if not known),
+ * and the outcome: ok, ok-readback, unchanged, failed, unconfirmed, not-sent,
+ * unknown. Exit code: 0 all confirmed, 2 no such parameter, 4 otherwise. */
+static int sets_report(app_t *a) {
+	int rc = 0;
+	printf("Command\tValue\tVehicle\tResult\n");
+	for (int k = 0; k < a->opt.nsets; k++) {
+		const struct app_set *s = &a->opt.sets[k];
+		if (s->idx < 0) {
+			printf("%s\t%.9g\t?\tunknown\n", s->name, s->value);
+			rc = MAX(rc, 2);
+			continue;
+		}
+		const param_t *p = &a->ps.v[s->idx];
+		char want[48], have[48];
+		param_format(p, s->value, want, sizeof want);
+		param_format(p, p->value, have, sizeof have);
+		const char *res;
+		if (s->unchanged)
+			res = "unchanged";
+		else if (p->wstate == PW_FAILED)
+			res = "failed";
+		else if (p->wstate == PW_NONE && !p->pending)
+			res = p->wreadback ? "ok-readback" : "ok";
+		else if (p->wstate == PW_UNCONFIRMED || p->wstate == PW_SENT || p->wstate == PW_VERIFY)
+			res = "unconfirmed";
+		else /* queued (timeout) */
+			res = "not-sent";
+		bool known = strcmp(res, "unconfirmed") != 0; /* the table has the value from before */
+		printf("%s\t%s\t%s\t%s\n", p->name, want, known ? have : "?", res);
+		if (strncmp(res, "ok", 2) != 0 && strcmp(res, "unchanged") != 0)
+			rc = MAX(rc, 4);
+	}
+	fflush(stdout);
+	return rc;
+}
+
+/* ------------------------------------------------------------------------ */
 /* main loop                                                                  */
 
 int app_run(app_t *a) {
@@ -325,9 +398,9 @@ int app_run(app_t *a) {
 	ps_init(&a->ps);
 	favs_load(&a->favs);
 	a->phase = PHASE_DETECT;
-	a->tui	 = !a->opt.dump;
+	a->tui	 = !a->opt.dump && !a->opt.nsets;
 
-	if (a->opt.dump) {
+	if (!a->tui) {
 		signal(SIGINT, on_signal);
 		signal(SIGTERM, on_signal);
 	}
@@ -393,14 +466,26 @@ int app_run(app_t *a) {
 		if (a->tui) {
 			ui_maybe_render(a, now);
 		} else {
-			if (dump_finished(a, now)) {
+			if (a->opt.nsets) {
+				if (!a->sets_started && dump_finished(a, now))
+					sets_start(a);
+				if (a->sets_started && sets_finished(a, now)) {
+					a->exit_code = sets_report(a);
+					break;
+				}
+			} else if (dump_finished(a, now)) {
 				dump_params(a);
 				a->exit_code = a->veh.pdl == PDL_DONE ? 0 : 2;
 				break;
 			}
 			if (a->opt.dump_timeout > 0 && now - started > a->opt.dump_timeout) {
-				fprintf(stderr, _("fpl: timeout (%s)\n"), a->phase == PHASE_DETECT ? _("no vehicle found") : _("parameter download"));
-				if (a->phase == PHASE_VEHICLE && a->ps.n)
+				fprintf(stderr, _("fpl: timeout (%s)\n"),
+						a->phase == PHASE_DETECT ? _("no vehicle found")
+						: a->sets_started		 ? _("parameter write")
+												 : _("parameter download"));
+				if (a->sets_started)
+					sets_report(a);
+				else if (a->phase == PHASE_VEHICLE && a->ps.n && !a->opt.nsets)
 					dump_params(a);
 				a->exit_code = 3;
 				break;

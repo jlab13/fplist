@@ -252,8 +252,10 @@ static void value_text(const param_t *p, char *out, int n, uint32_t *color) {
 	double v = p->pending ? p->pending_value : p->value;
 	param_format(p, v, out, n);
 	*color = 0;
-	if (p->wstate == PW_SENT || p->wstate == PW_QUEUED)
+	if (PW_BUSY(p->wstate))
 		*color = C_SENT;
+	else if (p->wstate == PW_UNCONFIRMED)
+		*color = C_WARN;
 	else if (p->wstate == PW_FAILED)
 		*color = C_FAIL;
 	else if (p->pending)
@@ -436,10 +438,12 @@ static void draw_details(app_t *a, int y0) {
 		char pend[512];
 		describe_value(p, p->pending_value, pend, sizeof pend);
 		snprintf(line, sizeof line, _(" Vehicle: %s   →   new: %s%s"), cur, pend,
-				p->wstate == PW_SENT	 ? _("  (writing...)")
-				: p->wstate == PW_FAILED ? _("  (write FAILED)")
-										 : _("  (not written - press w)"));
-		ui_rgb_fg(n, p->wstate == PW_FAILED ? C_FAIL : C_PENDING);
+				p->wstate == PW_SENT || p->wstate == PW_QUEUED ? _("  (writing...)")
+				: p->wstate == PW_VERIFY					   ? _("  (no answer - reading back...)")
+				: p->wstate == PW_UNCONFIRMED				   ? _("  (NOT CONFIRMED - no answer; read back when the vehicle answers)")
+				: p->wstate == PW_FAILED					   ? _("  (write FAILED)")
+															   : _("  (not written - press w)"));
+		ui_rgb_fg(n, p->wstate == PW_FAILED ? C_FAIL : p->wstate == PW_UNCONFIRMED ? C_WARN : C_PENDING);
 	} else {
 		snprintf(line, sizeof line, _(" Value: %s"), cur);
 	}

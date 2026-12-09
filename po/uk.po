@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpl 0.2.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 20:32+0200\n"
+"POT-Creation-Date: 2026-12-09 14:49+0200\n"
 "PO-Revision-Date: 2026-11-24 23:02+0200\n"
 "Last-Translator: JLab13\n"
 "Language-Team: Ukrainian\n"
@@ -16,7 +16,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 #: src/app.c:48
 #, c-format
@@ -35,7 +36,7 @@ msgstr "Дочекайтеся перезапуску польотного ко�
 msgid "Nothing to write - edit a value first (Enter)"
 msgstr "Нічого записувати - спершу змініть значення (Enter)"
 
-#: src/app.c:98
+#: src/app.c:98 src/app.c:326
 #, c-format
 msgid "Writing %d parameter..."
 msgid_plural "Writing %d parameters..."
@@ -103,100 +104,116 @@ msgstr "завантаження метаданих..."
 msgid "no metadata"
 msgstr "без метаданих"
 
-#: src/app.c:337
+#: src/app.c:318
+#, c-format
+msgid "fpl: the vehicle has no parameter %s\n"
+msgstr "fpl: в апараті немає параметра %s\n"
+
+#: src/app.c:410
 msgid "fpl: cannot initialise the terminal\n"
 msgstr "fpl: не вдалося ініціалізувати термінал\n"
 
-#: src/app.c:341
+#: src/app.c:414
 msgid "Searching for vehicle...\n"
 msgstr "Пошук апарата...\n"
 
-#: src/app.c:402
+#: src/app.c:482
 #, c-format
 msgid "fpl: timeout (%s)\n"
 msgstr "fpl: час очікування вичерпано (%s)\n"
 
-#: src/app.c:402
+#: src/app.c:483
 msgid "no vehicle found"
 msgstr "апарат не знайдено"
 
-#: src/app.c:402
+#: src/app.c:484
+msgid "parameter write"
+msgstr "запис параметрів"
+
+#: src/app.c:485
 msgid "parameter download"
 msgstr "завантаження параметрів"
 
-#: src/detect.c:176 src/ui.c:511
+#: src/detect.c:251 src/ui.c:511
 msgid "waiting"
 msgstr "очікування"
 
-#: src/detect.c:203
+#: src/detect.c:278
 #, c-format
 msgid "UDP listen :%d"
 msgstr "UDP прослуховування :%d"
 
-#: src/detect.c:260
+#: src/detect.c:335
 msgid "bootloader - waiting for firmware to start"
 msgstr "завантажувач - очікування запуску прошивки"
 
-#: src/detect.c:281
+#: src/detect.c:356
 #, c-format
 msgid "permission denied - add yourself to group '%s'"
 msgstr "доступ заборонено - додайте себе до групи '%s'"
 
-#: src/detect.c:289
+#: src/detect.c:364
 msgid "connecting..."
 msgstr "з'єднання..."
 
-#: src/detect.c:291
+#: src/detect.c:366
 msgid "listening, waiting for heartbeat"
 msgstr "прослуховування, очікування heartbeat"
 
-#: src/detect.c:293
+#: src/detect.c:368
 #, c-format
 msgid "open @%d, waiting for heartbeat"
 msgstr "відкрито @%d, очікування heartbeat"
 
-#: src/detect.c:319
+#: src/detect.c:394
 msgid "MAVLink traffic, no autopilot heartbeat yet"
 msgstr "є трафік MAVLink, але heartbeat автопілота ще немає"
 
-#: src/detect.c:326
+#: src/detect.c:401
 #, c-format
 msgid "vehicle found (sysid %u)"
 msgstr "апарат знайдено (sysid %u)"
 
-#: src/detect.c:357
+#: src/detect.c:432
 msgid "connected, waiting for heartbeat"
 msgstr "з'єднано, очікування heartbeat"
 
-#: src/main.c:15
+#: src/main.c:16
 msgid ""
 "Usage: fpl [options] [CONNECTION]\n"
 "\n"
-"Full Parameter List: terminal parameter editor for ArduPilot and PX4 (MAVLink).\n"
+"Full Parameter List: terminal parameter editor for ArduPilot and PX4 "
+"(MAVLink).\n"
 "Without CONNECTION the vehicle is auto-detected like QGroundControl does:\n"
-"USB flight controllers / SiK radios, UDP :14550 and TCP 127.0.0.1:5760 (SITL).\n"
+"USB flight controllers / SiK radios, UDP :14550 and TCP 127.0.0.1:5760 "
+"(SITL).\n"
 msgstr ""
 "Використання: fpl [опції] [ПІДКЛЮЧЕННЯ]\n"
 "\n"
-"Full Parameter List: термінальний редактор параметрів ArduPilot і PX4 (MAVLink).\n"
+"Full Parameter List: термінальний редактор параметрів ArduPilot і PX4 "
+"(MAVLink).\n"
 "Без ПІДКЛЮЧЕННЯ апарат шукається автоматично, як у QGroundControl:\n"
-"USB польотні контролери / SiK-радіомодеми, UDP :14550 і TCP 127.0.0.1:5760 (SITL).\n"
+"USB польотні контролери / SiK-радіомодеми, UDP :14550 і TCP 127.0.0.1:5760 "
+"(SITL).\n"
 
-#: src/main.c:22
+#: src/main.c:23
 msgid ""
 "CONNECTION:\n"
 "  /dev/ttyACM0[:BAUD]        serial port (also serial:/dev/ttyUSB0:57600)\n"
 "  udp:[HOST:]PORT            listen for UDP (e.g. udp:14550)\n"
-"  udpout:HOST:PORT           send UDP to HOST:PORT (e.g. udpout:192.168.4.1:14550)\n"
+"  udpout:HOST:PORT           send UDP to HOST:PORT (e.g. "
+"udpout:192.168.4.1:14550)\n"
 "  tcp:[HOST:]PORT            TCP client (e.g. tcp:127.0.0.1:5760)\n"
 msgstr ""
 "ПІДКЛЮЧЕННЯ:\n"
-"  /dev/ttyACM0[:ШВИДКІСТЬ]   серійний порт (також serial:/dev/ttyUSB0:57600)\n"
+"  /dev/ttyACM0[:ШВИДКІСТЬ]   серійний порт (також serial:/dev/"
+"ttyUSB0:57600)\n"
 "  udp:[ХОСТ:]ПОРТ            слухати UDP (напр. udp:14550)\n"
-"  udpout:ХОСТ:ПОРТ           надсилати UDP на ХОСТ:ПОРТ (напр. udpout:192.168.4.1:14550)\n"
+"  udpout:ХОСТ:ПОРТ           надсилати UDP на ХОСТ:ПОРТ (напр. "
+"udpout:192.168.4.1:14550)\n"
 "  tcp:[ХОСТ:]ПОРТ            TCP-клієнт (напр. tcp:127.0.0.1:5760)\n"
 
-#: src/main.c:29
+#: src/main.c:30
 msgid ""
 "Options:\n"
 "  -b, --baud N          serial baud rate (default 115200)\n"
@@ -213,8 +230,14 @@ msgid ""
 "                        (slower PARAM_REQUEST_LIST, no default values)\n"
 "      --meta-lang LANG  PX4 metadata translation, e.g. uk_UA; en = none\n"
 "                        (default: from LANGUAGE / LC_MESSAGES)\n"
-"  -d, --dump            no UI: download parameters, print TSV to stdout, exit\n"
-"  -t, --timeout SEC     with --dump: give up after SEC seconds (default 90)\n"
+"  -d, --dump            no UI: download parameters, print TSV to stdout, "
+"exit\n"
+"      --set NAME=VALUE  no UI: write a parameter (can be repeated), print "
+"TSV\n"
+"                        of what the vehicle confirmed, exit (0: all "
+"confirmed)\n"
+"  -t, --timeout SEC     with --dump, --set: give up after SEC seconds "
+"(default 90)\n"
 "  -l, --list            list serial ports and how they are classified\n"
 "      --log FILE        write a debug log\n"
 "  -V, --version         print version\n"
@@ -232,63 +255,71 @@ msgstr ""
 "  -m, --meta ФАЙЛ       метадані параметрів (apm.pdef.xml або PX4 .json)\n"
 "      --offline         не завантажувати метадані, лише кеш\n"
 "      --no-ftp          ArduPilot: не завантажувати параметри через MAVFTP\n"
-"                        (повільніший PARAM_REQUEST_LIST, без типових значень)\n"
-"      --meta-lang МОВА  переклад метаданих PX4, напр. uk_UA; en = без перекладу\n"
+"                        (повільніший PARAM_REQUEST_LIST, без типових "
+"значень)\n"
+"      --meta-lang МОВА  переклад метаданих PX4, напр. uk_UA; en = без "
+"перекладу\n"
 "                        (типово: з LANGUAGE / LC_MESSAGES)\n"
 "  -d, --dump            без UI: завантажити параметри, вивести TSV і вийти\n"
-"  -t, --timeout СЕК     з --dump: здатися через СЕК секунд (типово 90)\n"
+"      --set НАЗВА=ЗНАЧ  без UI: записати параметр (можна кілька разів), вивести\n"
+"                        TSV з тим, що підтвердив апарат, вийти (0: усе підтверджено)\n"
+"  -t, --timeout СЕК     з --dump, --set: здатися через СЕК секунд (типово 90)\n"
 "  -l, --list            показати серійні порти та їх класифікацію\n"
 "      --log ФАЙЛ        писати журнал налагодження\n"
 "  -V, --version         показати версію\n"
 "  -h, --help            ця довідка\n"
 
-#: src/main.c:57
+#: src/main.c:60
 msgid "No USB serial ports found.\n"
 msgstr "Послідовні USB-порти не знайдено.\n"
 
-#: src/main.c:63
+#: src/main.c:66
 msgid "flight controller"
 msgstr "польотний контролер"
 
-#: src/main.c:63
+#: src/main.c:66
 msgid "other"
 msgstr "інше"
 
-#: src/main.c:63
+#: src/main.c:66
 msgid "telemetry radio"
 msgstr "радіомодем"
 
-#: src/main.c:65
+#: src/main.c:68
 msgid "  (bootloader)"
 msgstr "  (завантажувач)"
 
 #. TRANSLATORS: first %s is what was expected (baud rate, port, ...)
-#: src/main.c:75
+#: src/main.c:78 src/main.c:175
 #, c-format
 msgid "fpl: invalid %s '%s'\n"
 msgstr "fpl: неправильне значення (%s): '%s'\n"
 
-#: src/main.c:127
+#: src/main.c:131
 msgid "baud rate"
 msgstr "швидкість"
 
-#: src/main.c:130 src/main.c:133
+#: src/main.c:134 src/main.c:137
 msgid "system id"
 msgstr "system id"
 
-#: src/main.c:145 src/main.c:148
+#: src/main.c:149 src/main.c:152
 msgid "port"
 msgstr "порт"
 
-#: src/main.c:167
+#: src/main.c:186
 msgid "timeout"
 msgstr "тайм-аут"
 
-#: src/main.c:193
+#: src/main.c:212
 msgid "fpl: only one connection can be given\n"
 msgstr "fpl: можна вказати лише одне підключення\n"
 
-#: src/main.c:198
+#: src/main.c:217
+msgid "fpl: --dump and --set cannot be used together\n"
+msgstr "fpl: --dump і --set не можна використовувати разом\n"
+
+#: src/main.c:221
 msgid "fpl: nothing to connect to (all auto-detect sources disabled)\n"
 msgstr "fpl: немає до чого підключатися (усі джерела автопошуку вимкнено)\n"
 
@@ -433,12 +464,11 @@ msgstr " q: вихід"
 
 #: src/ui.c:468
 msgid ""
-" ↑↓ move  Enter edit  / search  w write  r refresh  f fav  m modified  n "
-"non-default  g groups  s save  l load  v wrap  d details  t lang  ? help  q "
-"quit"
+" ↑↓ move  Enter edit  / search  w write  r refresh  f fav  m modified  n non-"
+"default  g groups  s save  l load  v wrap  d details  t lang  ? help  q quit"
 msgstr ""
-" ↑↓ рух  Enter змінити  / пошук  w записати  r оновити  f обране  m змінені"
-"  n не типові  g групи  s зберегти  l завантажити  v перенос  d деталі  t "
+" ↑↓ рух  Enter змінити  / пошук  w записати  r оновити  f обране  m змінені  "
+"n не типові  g групи  s зберегти  l завантажити  v перенос  d деталі  t "
 "мова  ? довідка  q вихід"
 
 #: src/ui.c:492
@@ -467,8 +497,7 @@ msgid "(no candidate ports yet - plug in a flight controller)"
 msgstr "(портів поки немає - підключіть польотний контролер)"
 
 #: src/ui.c:535
-msgid ""
-"Auto-detect (like QGroundControl): USB flight controllers & SiK radios,"
+msgid "Auto-detect (like QGroundControl): USB flight controllers & SiK radios,"
 msgstr ""
 "Автопошук (як у QGroundControl): USB польотні контролери та SiK-радіомодеми,"
 
@@ -610,53 +639,52 @@ msgstr[0] ""
 msgstr[1] ""
 "Перезавантажити польотний контролер? %d незаписані правки лишаться в таблиці"
 msgstr[2] ""
-"Перезавантажити польотний контролер? %d незаписаних правок лишиться в "
-"таблиці"
+"Перезавантажити польотний контролер? %d незаписаних правок лишиться в таблиці"
 
 #: src/ui.c:734
 msgid "Reboot the flight controller?"
 msgstr "Перезавантажити польотний контролер?"
 
-#: src/ui.c:876 src/ui.c:886
+#: src/ui.c:895 src/ui.c:905
 msgid "Showing all parameters"
 msgstr "Показано всі параметри"
 
-#: src/ui.c:878
+#: src/ui.c:897
 msgid "Default values are unknown for this vehicle"
 msgstr "Типові значення для цього апарата невідомі"
 
-#: src/ui.c:880
+#: src/ui.c:899
 msgid "Showing parameters that differ from the default (n: all)"
 msgstr "Показано параметри, відмінні від типових (n: усі)"
 
-#: src/ui.c:886
+#: src/ui.c:905
 msgid "Showing modified parameters only (m: all)"
 msgstr "Показано лише змінені параметри (m: усі)"
 
-#: src/ui.c:901
+#: src/ui.c:920
 #, c-format
 msgid "Reverted %s"
 msgstr "Скасовано зміну %s"
 
-#: src/ui.c:906
+#: src/ui.c:925
 msgid "Discard all parameter edits?"
 msgstr "Скасувати всі зміни параметрів?"
 
-#: src/ui.c:918
+#: src/ui.c:937
 msgid "No translation of the parameter descriptions is available"
 msgstr "Перекладу описів параметрів немає"
 
-#: src/ui.c:924
+#: src/ui.c:943
 #, c-format
 msgid "Parameter descriptions: original English%s"
 msgstr "Описи параметрів: англійський оригінал%s"
 
-#: src/ui.c:924
+#: src/ui.c:943
 #, c-format
 msgid "Parameter descriptions: translation (%s)"
 msgstr "Описи параметрів: переклад (%s)"
 
-#: src/ui.c:1000
+#: src/ui.c:1019
 #, c-format
 msgid "Discarded %d edit"
 msgid_plural "Discarded %d edits"
@@ -702,8 +730,7 @@ msgstr "діапазон %s: %s..%s"
 #, c-format
 msgid "outside recommended range %s..%s - Enter again to set anyway"
 msgstr ""
-"поза рекомендованим діапазоном %s..%s - Enter ще раз, щоб все одно "
-"встановити"
+"поза рекомендованим діапазоном %s..%s - Enter ще раз, щоб все одно встановити"
 
 #: src/ui_edit.c:387
 msgid "Enter select · Tab type a value · Esc cancel"
@@ -759,8 +786,7 @@ msgstr "Системний"
 msgid "User"
 msgstr "Користувач"
 
-#. TRANSLATORS: table column titles. Widths: Command 14, Value 12, Units 8,
-#. Fav 3 columns.
+#. TRANSLATORS: table column titles. Widths: Command 14, Value 12, Units 8, Fav 3 columns.
 #: src/ui_table.c:21
 msgid "Command"
 msgstr "Параметр"
@@ -785,97 +811,115 @@ msgstr "Одиниці"
 msgid "Value"
 msgstr "Значення"
 
-#: src/ui_table.c:349
+#: src/ui_table.c:351
 msgid "(none)"
 msgstr "(жодного)"
 
-#: src/ui_table.c:398
+#: src/ui_table.c:400
 #, c-format
 msgid " · range %s..%s"
 msgstr " · діапазон %s..%s"
 
-#: src/ui_table.c:403
+#: src/ui_table.c:405
 #, c-format
 msgid " · step %s"
 msgstr " · крок %s"
 
-#: src/ui_table.c:409
+#: src/ui_table.c:411
 #, c-format
 msgid " · default %s"
 msgstr " · типово %s"
 
-#: src/ui_table.c:414
+#: src/ui_table.c:416
 msgid " · reboot required"
 msgstr " · потрібне перезавантаження"
 
-#: src/ui_table.c:416
+#: src/ui_table.c:418
 msgid " · read-only"
 msgstr " · лише читання"
 
-#: src/ui_table.c:418
+#: src/ui_table.c:420
 msgid " · machine translation"
 msgstr " · машинний переклад"
 
-#: src/ui_table.c:438
+#: src/ui_table.c:440
 #, c-format
 msgid " Vehicle: %s   →   new: %s%s"
 msgstr " В апараті: %s   →   нове: %s%s"
 
-#: src/ui_table.c:439
+#: src/ui_table.c:441
 msgid "  (writing...)"
 msgstr "  (запис...)"
 
-#: src/ui_table.c:440
+#: src/ui_table.c:442
+msgid "  (no answer - reading back...)"
+msgstr "  (немає відповіді - перечитування...)"
+
+#: src/ui_table.c:443
+msgid "  (NOT CONFIRMED - no answer; read back when the vehicle answers)"
+msgstr "  (НЕ ПІДТВЕРДЖЕНО - немає відповіді; буде перечитано, коли апарат відповість)"
+
+#: src/ui_table.c:444
 msgid "  (write FAILED)"
 msgstr "  (ПОМИЛКА запису)"
 
-#: src/ui_table.c:441
+#: src/ui_table.c:445
 msgid "  (not written - press w)"
 msgstr "  (не записано - натисніть w)"
 
-#: src/ui_table.c:444
+#: src/ui_table.c:448
 #, c-format
 msgid " Value: %s"
 msgstr " Значення: %s"
 
-#: src/ui_table.c:467
+#: src/ui_table.c:471
 msgid "(metadata loading...)"
 msgstr "(завантаження метаданих...)"
 
-#: src/ui_table.c:467
+#: src/ui_table.c:471
 msgid "(no metadata for this parameter)"
 msgstr "(для цього параметра немає метаданих)"
 
-#: src/ui_table.c:507
+#: src/ui_table.c:511
 msgid "Downloading parameters..."
 msgstr "Завантаження параметрів..."
 
-#: src/ui_table.c:507
+#: src/ui_table.c:511
 msgid "No parameters received."
 msgstr "Параметри не отримано."
 
-#: src/ui_table.c:509
+#: src/ui_table.c:513
 msgid "No modified parameters (m: show all)."
 msgstr "Змінених параметрів немає (m: показати всі)."
 
-#: src/ui_table.c:511
+#: src/ui_table.c:515
 msgid "All parameters have their default values (n: show all)."
 msgstr "Усі параметри мають типові значення (n: показати всі)."
 
-#: src/ui_table.c:512
+#: src/ui_table.c:516
 msgid "Default values are unknown for this vehicle (n: show all)."
 msgstr "Типові значення для цього апарата невідомі (n: показати всі)."
 
-#: src/ui_table.c:514
+#: src/ui_table.c:518
 msgid "No parameters in this group (Esc: all groups)."
 msgstr "У цій групі немає параметрів (Esc: усі групи)."
 
-#: src/ui_table.c:516
+#: src/ui_table.c:520
 #, c-format
 msgid "No parameters match \"%s\" (Esc clears the search)."
 msgstr "Немає параметрів за запитом «%s» (Esc очищає пошук)."
 
-#: src/vehicle.c:125
+#: src/vehicle.c:141
+#, c-format
+msgid "%s: the vehicle has the new value"
+msgstr "%s: в апараті вже нове значення"
+
+#: src/vehicle.c:173
+#, c-format
+msgid "Write %s failed (vehicle value %s)"
+msgstr "Не вдалося записати %s (значення в апараті %s)"
+
+#: src/vehicle.c:194
 #, c-format
 msgid "Downloaded %d parameter in %.1f s"
 msgid_plural "Downloaded %d parameters in %.1f s"
@@ -883,71 +927,71 @@ msgstr[0] "Завантажено %d параметр за %.1f с"
 msgstr[1] "Завантажено %d параметри за %.1f с"
 msgstr[2] "Завантажено %d параметрів за %.1f с"
 
-#: src/vehicle.c:128
+#: src/vehicle.c:197
 #, c-format
 msgid "Parameter download incomplete: %d of %d received"
 msgstr "Параметри завантажено не повністю: отримано %d з %d"
 
-#: src/vehicle.c:203
+#: src/vehicle.c:263
 msgid "temporarily rejected"
 msgstr "тимчасово відхилено"
 
-#: src/vehicle.c:205
+#: src/vehicle.c:265
 msgid "denied"
 msgstr "заборонено"
 
-#: src/vehicle.c:207
+#: src/vehicle.c:267
 msgid "not supported"
 msgstr "не підтримується"
 
-#: src/vehicle.c:209
+#: src/vehicle.c:269
 msgid "failed"
 msgstr "помилка виконання"
 
-#: src/vehicle.c:211
+#: src/vehicle.c:271
 msgid "refused"
 msgstr "відмова"
 
-#: src/vehicle.c:244
+#: src/vehicle.c:304
 msgid "Waiting for the flight controller to restart..."
 msgstr "Чекаємо, поки польотний контролер перезапуститься..."
 
-#: src/vehicle.c:256
+#: src/vehicle.c:316
 msgid "The flight controller is rebooting..."
 msgstr "Польотний контролер перезавантажується..."
 
-#: src/vehicle.c:271
+#: src/vehicle.c:331
 #, c-format
 msgid "The flight controller refused to reboot (%s)"
 msgstr "Польотний контролер відмовився перезавантажуватися (%s)"
 
-#: src/vehicle.c:284
+#: src/vehicle.c:344
 msgid "The flight controller did not answer the reboot command"
 msgstr "Польотний контролер не відповів на команду перезавантаження"
 
-#: src/vehicle.c:292
+#: src/vehicle.c:352
 msgid "The flight controller has not come back yet - still waiting"
 msgstr "Польотний контролер ще не повернувся - чекаємо далі"
 
-#: src/vehicle.c:347
+#: src/vehicle.c:407
 msgid "The flight controller has restarted - reloading the parameters"
 msgstr "Польотний контролер перезапустився - перечитуємо параметри"
 
-#: src/vehicle.c:350
+#: src/vehicle.c:410
 #, c-format
 msgid "Reconnected via %s"
 msgstr "Підключено знову через %s"
 
-#: src/vehicle.c:352
+#: src/vehicle.c:412
 msgid "Vehicle heartbeat restored"
 msgstr "Heartbeat апарата відновлено"
 
-#: src/vehicle.c:478
+#: src/vehicle.c:541
 #, c-format
 msgid "Link lost (%s) - reconnecting"
 msgstr "Зв'язок втрачено (%s) - перепідключення"
 
-#: src/vehicle.c:548
+#: src/vehicle.c:613
 #, c-format
 msgid "Downloaded %d parameter via MAVFTP in %.1f s"
 msgid_plural "Downloaded %d parameters via MAVFTP in %.1f s"
@@ -955,29 +999,44 @@ msgstr[0] "Завантажено %d параметр через MAVFTP за %.1
 msgstr[1] "Завантажено %d параметри через MAVFTP за %.1f с"
 msgstr[2] "Завантажено %d параметрів через MAVFTP за %.1f с"
 
-#: src/vehicle.c:561
+#: src/vehicle.c:626
 #, c-format
 msgid "MAVFTP unavailable (%s), using PARAM_REQUEST_LIST"
 msgstr "MAVFTP недоступний (%s), використовую PARAM_REQUEST_LIST"
 
-#: src/vehicle.c:601
-msgid "No response to parameter list request"
-msgstr "Немає відповіді на запит списку параметрів"
-
-#: src/vehicle.c:658
+#: src/vehicle.c:692
 #, c-format
-msgid "Write %s failed (vehicle value %s)"
-msgstr "Не вдалося записати %s (значення в апараті %s)"
+msgid "Reading back %d unconfirmed parameter..."
+msgid_plural "Reading back %d unconfirmed parameters..."
+msgstr[0] "Перечитування %d непідтвердженого параметра..."
+msgstr[1] "Перечитування %d непідтверджених параметрів..."
+msgstr[2] "Перечитування %d непідтверджених параметрів..."
 
-#: src/vehicle.c:673
+#: src/vehicle.c:719
+msgid " - reboot required for changes to take effect (R)"
+msgstr " - зміни наберуть чинності після перезавантаження (R)"
+
+#: src/vehicle.c:722
 #, c-format
-msgid "Wrote %d of %d parameter, %d failed"
-msgid_plural "Wrote %d of %d parameters, %d failed"
-msgstr[0] "Записано %d з %d параметра, помилок: %d"
-msgstr[1] "Записано %d з %d параметрів, помилок: %d"
-msgstr[2] "Записано %d з %d параметрів, помилок: %d"
+msgid "Wrote %d of %d parameter: %d failed, %d not confirmed%s"
+msgid_plural "Wrote %d of %d parameters: %d failed, %d not confirmed%s"
+msgstr[0] "Записано %d з %d параметра, помилок: %d, не підтверджено: %d%s"
+msgstr[1] "Записано %d з %d параметрів, помилок: %d, не підтверджено: %d%s"
+msgstr[2] "Записано %d з %d параметрів, помилок: %d, не підтверджено: %d%s"
 
-#: src/vehicle.c:676
+#: src/vehicle.c:724
+msgid " - they will be read back when the vehicle answers"
+msgstr " - їх буде перечитано, коли апарат відповість"
+
+#: src/vehicle.c:727
+#, c-format
+msgid "Wrote %d parameter (%d confirmed by reading back)%s"
+msgid_plural "Wrote %d parameters (%d confirmed by reading back)%s"
+msgstr[0] "Записано %d параметр (перечитуванням підтверджено %d)%s"
+msgstr[1] "Записано %d параметри (перечитуванням підтверджено %d)%s"
+msgstr[2] "Записано %d параметрів (перечитуванням підтверджено %d)%s"
+
+#: src/vehicle.c:731
 #, c-format
 msgid "Wrote %d parameter%s"
 msgid_plural "Wrote %d parameters%s"
@@ -985,75 +1044,75 @@ msgstr[0] "Записано %d параметр%s"
 msgstr[1] "Записано %d параметри%s"
 msgstr[2] "Записано %d параметрів%s"
 
-#: src/vehicle.c:677
-msgid " - reboot required for changes to take effect (R)"
-msgstr " - зміни наберуть чинності після перезавантаження (R)"
+#: src/vehicle.c:743
+msgid "No response to parameter list request"
+msgstr "Немає відповіді на запит списку параметрів"
 
-#: src/vehicle.c:709
+#: src/vehicle.c:848
 msgid "No heartbeat from the vehicle"
 msgstr "Немає heartbeat від апарата"
 
-#: src/vehicle.c:746
+#: src/vehicle.c:885
 msgid "Plane"
 msgstr "Літак"
 
-#: src/vehicle.c:748
+#: src/vehicle.c:887
 msgid "Quadrotor"
 msgstr "Квадрокоптер"
 
-#: src/vehicle.c:750
+#: src/vehicle.c:889
 msgid "Coaxial"
 msgstr "Співвісний гелікоптер"
 
-#: src/vehicle.c:752
+#: src/vehicle.c:891
 msgid "Helicopter"
 msgstr "Гелікоптер"
 
-#: src/vehicle.c:754
+#: src/vehicle.c:893
 msgid "Antenna tracker"
 msgstr "Антенний трекер"
 
-#: src/vehicle.c:756
+#: src/vehicle.c:895
 msgid "Airship"
 msgstr "Дирижабль"
 
-#: src/vehicle.c:758
+#: src/vehicle.c:897
 msgid "Rover"
 msgstr "Наземний апарат"
 
-#: src/vehicle.c:760
+#: src/vehicle.c:899
 msgid "Boat"
 msgstr "Човен"
 
-#: src/vehicle.c:762
+#: src/vehicle.c:901
 msgid "Submarine"
 msgstr "Підводний апарат"
 
-#: src/vehicle.c:764
+#: src/vehicle.c:903
 msgid "Hexarotor"
 msgstr "Гексакоптер"
 
-#: src/vehicle.c:766
+#: src/vehicle.c:905
 msgid "Octorotor"
 msgstr "Октокоптер"
 
-#: src/vehicle.c:768
+#: src/vehicle.c:907
 msgid "Tricopter"
 msgstr "Трикоптер"
 
-#: src/vehicle.c:770
+#: src/vehicle.c:909
 msgid "Dodecarotor"
 msgstr "Додекакоптер"
 
-#: src/vehicle.c:772
+#: src/vehicle.c:911
 msgid "Decarotor"
 msgstr "Декакоптер"
 
-#: src/vehicle.c:780
+#: src/vehicle.c:919
 msgid "VTOL"
 msgstr "VTOL"
 
-#: src/vehicle.c:782
+#: src/vehicle.c:921
 msgid "Vehicle"
 msgstr "Апарат"
 
