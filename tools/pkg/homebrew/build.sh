@@ -44,7 +44,7 @@ brew tap "$TAP" >/dev/null 2>&1 || brew tap-new --no-git "$TAP" >/dev/null
 formula=$(brew --repository "$TAP")/Formula/fpl.rb
 mkdir -p "$(dirname "$formula")"
 sed -e "s,^  url \".*/tags/v$version\.tar\.gz\"$,  url \"file://$tarball\"," \
-	-e "s,^  sha256 \"0*\"$,  sha256 \"$sha\"," \
+	-e "s,^  sha256 \"[0-9a-f]*\"$,  sha256 \"$sha\"," \
 	-e "/^  head /d" "$FORMULA" >"$formula"
 grep -q "file://$tarball" "$formula" && grep -q "$sha" "$formula" ||
 	{ echo "build.sh: could not point $formula at $tarball" >&2; exit 1; }
