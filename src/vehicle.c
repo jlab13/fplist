@@ -529,19 +529,23 @@ int vehicle_pollfd(vehicle_t *v, struct pollfd *pfd) {
 	return 1;
 }
 
+/* The link failed, reading or writing: reopened every second from now on */
+static void link_lost(vehicle_t *v) {
+	v->link_up		  = false;
+	v->next_reconnect = now_s() + 1.0;
+	if (v->rb == RB_SENT || v->rb == RB_DOWN)
+		reboot_went_down(v); /* USB: the port goes away while it restarts */
+	else if (!v->reconnecting)
+		vmsg(v, MSG_ERR, _("Link lost (%s) - reconnecting"), v->link.err);
+	v->reconnecting = true;
+	writes_interrupted(v);
+}
+
 void vehicle_service(vehicle_t *v, short revents) {
 	if (!v->link_up)
 		return;
-	if (!link_service(&v->link, revents, on_message, v)) {
-		v->link_up		  = false;
-		v->next_reconnect = now_s() + 1.0;
-		if (v->rb == RB_SENT || v->rb == RB_DOWN)
-			reboot_went_down(v); /* USB: the port goes away while it restarts */
-		else if (!v->reconnecting)
-			vmsg(v, MSG_ERR, _("Link lost (%s) - reconnecting"), v->link.err);
-		v->reconnecting = true;
-		writes_interrupted(v);
-	}
+	if (!link_service(&v->link, revents, on_message, v))
+		link_lost(v);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -823,6 +827,10 @@ static void tick_writes(vehicle_t *v, double now) {
 }
 
 void vehicle_tick(vehicle_t *v, double now) {
+	/* link_send closes the link when a write fails (the peer reset it): without
+	 * this nothing would poll it again, and it would never be reopened */
+	if (v->link_up && !link_is_open(&v->link))
+		link_lost(v);
 	if (!v->link_up) {
 		if (now < v->next_reconnect)
 			return;
