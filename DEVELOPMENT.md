@@ -126,7 +126,16 @@ in the middle over TCP and over UDP (PX4), and with a vehicle that never comes b
 `--dump` from the same fake vehicle checks that it has what was reported as written
 (CI runs it on an ASan build).
 
-PX4 SITL: `docker run --rm -it --network host px4io/px4-sitl:latest`, then just `fpl`.
+PX4 SITL ([quickstart](https://docs.px4.io/main/en/simulation/px4_simulation_quickstart)): on Linux
+`docker run --rm -it --network host px4io/px4-sitl:latest`, on macOS (Docker Desktop, OrbStack) the same
+without `--network host`: the container sends MAVLink to UDP 14550 of the host by itself. Then just `fpl`.
+
+`tools/px4-sitl/run.sh [BUILD_DIR]` starts it and writes with `fpl --set` through
+`tools/px4-sitl/lossy_proxy.py`, a UDP proxy that loses chosen MAVLink packets while PX4 stays as it is:
+nothing lost, every echo lost, the link gone for 6 s after the 4th of 12 PARAM_SETs, the link gone for good.
+After each write a `--dump` straight from PX4 checks what it has. It takes about a minute and needs UDP 14550
+and 14650 free; CI does not run it. What PX4 does that the fake vehicle does not: a PARAM_SET that changes a
+value is answered with two PARAM_VALUEs, ~20 ms apart, and a repeated one with an echo as well.
 
 The screenshots of the README: `tools/screenshots/shoot.py [BUILD_DIR]` (with [uv](https://docs.astral.sh/uv/)).
 fakevehicle serves `tools/screenshots/copter.params` (an ArduCopter 4.7.3), fpl runs in a virtual terminal
@@ -179,6 +188,7 @@ tools/pkg/arch/   PKGBUILD for Arch Linux, local build with makepkg
 HomebrewFormula/  Homebrew formula for macOS (the repository is its tap)
 tools/pkg/homebrew/ local build of the formula in a tap
 tools/ci/smoke.sh smoke test against fakevehicle
+tools/px4-sitl/   writes to PX4 SITL through a proxy that loses packets
 tools/screenshots/ screenshots of the README (SVG into docs/screenshots/)
 .github/workflows/ CI and releases
 ```

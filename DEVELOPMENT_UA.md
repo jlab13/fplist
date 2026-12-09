@@ -123,7 +123,16 @@ build/fakevehicle --outage-after 3 --outage 5  # 3-й PARAM_SET застосов
 посередині через TCP і через UDP (PX4) та з апаратом, що не повертається; після кожного запису `--dump` з того
 самого апарата перевіряє, що в ньому є те, що оголошено записаним (CI запускає його на ASan-збірці).
 
-PX4 SITL: `docker run --rm -it --network host px4io/px4-sitl:latest`, потім просто `fpl`.
+PX4 SITL ([quickstart](https://docs.px4.io/main/en/simulation/px4_simulation_quickstart)): на Linux
+`docker run --rm -it --network host px4io/px4-sitl:latest`, на macOS (Docker Desktop, OrbStack) те саме без
+`--network host`: контейнер сам надсилає MAVLink на UDP 14550 хоста. Потім просто `fpl`.
+
+`tools/px4-sitl/run.sh [КАТАЛОГ_ЗБІРКИ]` запускає його і записує через `fpl --set` крізь
+`tools/px4-sitl/lossy_proxy.py` — UDP-проксі, що губить вибрані пакети MAVLink, а PX4 лишається як є:
+без втрат, з утраченою луною, з обривом на 6 с після 4-го з 12 PARAM_SET, з обривом назавжди. Після кожного
+запису `--dump` напряму з PX4 перевіряє, що в ньому. Триває близько хвилини, потрібні вільні UDP 14550 і
+14650; CI його не запускає. Чого fakevehicle не вміє, а PX4 робить: на PARAM_SET, що змінює значення, він
+відповідає двома PARAM_VALUE з інтервалом ~20 мс, а на повторний — теж луною.
 
 Скріншоти README: `tools/screenshots/shoot.py [BUILD_DIR]` (через [uv](https://docs.astral.sh/uv/)).
 fakevehicle віддає `tools/screenshots/copter.params` (ArduCopter 4.7.3), fpl працює у віртуальному терміналі
@@ -176,6 +185,7 @@ tools/pkg/arch/   PKGBUILD для Arch Linux, локальна збірка make
 HomebrewFormula/  формула Homebrew для macOS (репозиторій — її tap)
 tools/pkg/homebrew/ локальна збірка формули в tap
 tools/ci/smoke.sh smoke-тест проти fakevehicle
+tools/px4-sitl/   запис у PX4 SITL через проксі, що губить пакети
 tools/screenshots/ скріншоти README (SVG у docs/screenshots/)
 .github/workflows/ CI і релізи
 ```
