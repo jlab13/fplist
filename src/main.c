@@ -59,6 +59,11 @@ static void usage(FILE *f) {
 			"                        written parameter needs it (unless armed), check the\n"
 			"                        values, then write what the file has and the vehicle\n"
 			"                        had not before (new hardware turned on)\n"
+			"      --reset[=MODE]    no UI: reset the parameters to their defaults and\n"
+			"                        reboot; after --dump / --save, before --load / --set.\n"
+			"                        MODE params (default; PX4: the airframe too), full\n"
+			"                        (ArduPilot: missions too; PX4: flight time too),\n"
+			"                        keep-airframe (PX4: airframe and calibration stay)\n"
 			"  -t, --timeout SEC     with --dump, --save, --load, --set: give up after SEC\n"
 			"                        seconds (default 90)\n"
 			"  -l, --list            list serial ports and how they are classified\n"
@@ -131,7 +136,8 @@ int main(int argc, char **argv) {
 		O_LOAD,
 		O_FORMAT,
 		O_DRY,
-		O_REBOOT
+		O_REBOOT,
+		O_RESET
 	};
 	static const struct option lo[] = {
 			{"baud",	  required_argument, 0, 'b'		 },
@@ -153,6 +159,7 @@ int main(int argc, char **argv) {
 			{"format",	  required_argument, 0, O_FORMAT },
 			{"dry-run",	  no_argument,		 0, O_DRY	 },
 			{"reboot",	  no_argument,		 0, O_REBOOT },
+			{"reset",	  optional_argument, 0, O_RESET	 },
 			{"timeout",	  required_argument, 0, 't'		 },
 			{"list",	  no_argument,		 0, 'l'		 },
 			{"log",		  required_argument, 0, O_LOG	 },
@@ -253,6 +260,19 @@ int main(int argc, char **argv) {
 		case O_REBOOT:
 			o->reboot = true;
 			break;
+		case O_RESET:
+			o->reset = true;
+			if (!optarg || strcmp(optarg, "params") == 0) {
+				o->reset_mode = RESET_PARAMS;
+			} else if (strcmp(optarg, "full") == 0) {
+				o->reset_mode = RESET_FULL;
+			} else if (strcmp(optarg, "keep-airframe") == 0) {
+				o->reset_mode = RESET_KEEP_AIRFRAME;
+			} else {
+				fprintf(stderr, _("fpl: invalid %s '%s'\n"), "--reset=params|full|keep-airframe", optarg);
+				return 2;
+			}
+			break;
 		case 't':
 			o->dump_timeout = parse_int(optarg, 1, 86400, _("timeout"));
 			break;
@@ -284,7 +304,8 @@ int main(int argc, char **argv) {
 			return 2;
 		}
 	}
-	if ((o->dump + !!o->save_path[0] + (load_path || o->nsets)) > 1) {
+	/* with --reset in between, a copy before and a load after go together */
+	if (o->reset ? o->dump && o->save_path[0] : (o->dump + !!o->save_path[0] + (load_path || o->nsets)) > 1) {
 		fputs(_("fpl: --dump, --save and --load/--set cannot be used together\n"), stderr);
 		return 2;
 	}
@@ -294,6 +315,10 @@ int main(int argc, char **argv) {
 	}
 	if (o->dry_run && !load_path && !o->nsets) {
 		fputs(_("fpl: --dry-run only works with --load or --set\n"), stderr);
+		return 2;
+	}
+	if (o->reset && o->dry_run) {
+		fputs(_("fpl: --reset can't be a --dry-run\n"), stderr);
 		return 2;
 	}
 	if (o->reboot && ((!load_path && !o->nsets) || o->dry_run)) {

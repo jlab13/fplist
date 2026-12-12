@@ -296,6 +296,31 @@ frun starting 0 "" --save "$WORK/starting.param"
 check starting "waited for the start" grep -q "starting up" "$WORK/starting.err"
 fake_stop
 
+# --reset: --save before it, --set after it; params, full (FORMAT_VERSION 0), keep-airframe (PX4 only), armed
+fake --boot-time 1
+frun reset-edit 0 "ok=2" --set AHRS_RP_P=0.5 --set BATT_CAPACITY=5000
+frun reset 0 "ok=1" --save "$WORK/reset-pre.param" --reset --set TEST_P0001=77
+check reset "the copy before it has the old values" grep -q "^AHRS_RP_P,0.5$" "$WORK/reset-pre.param"
+frun reset-dump 0 "" --dump
+check reset "defaults, then the --set" values reset-dump AHRS_RP_P=0.2 BATT_CAPACITY=3300 TEST_P0001=77
+frun reset-full-edit 0 "ok=1" --set AHRS_RP_P=0.6
+frun reset-full 0 "" --reset=full
+frun reset-full-dump 0 "" --dump
+check reset-full "all storage: FORMAT_VERSION written back" values reset-full-dump AHRS_RP_P=0.2 FORMAT_VERSION=120
+frun reset-keep-airframe-ap 4 "" --reset=keep-airframe
+fake --px4 --boot-time 1
+frun reset-px4-edit 0 "ok=3" --set MC_ROLL_P=7 --set CAL_ACC0_ID=5 --set SYS_AUTOSTART=4002
+frun reset-px4-keep 0 "" --reset=keep-airframe
+frun reset-px4-keep-dump 0 "" --dump
+check reset-px4-keep "airframe and calibration stay" values reset-px4-keep-dump MC_ROLL_P=6.5 CAL_ACC0_ID=5 SYS_AUTOSTART=4002 SYS_AUTOCONFIG=0
+frun reset-px4 0 "" --reset
+frun reset-px4-dump 0 "" --dump
+check reset-px4 "all but the flight time" values reset-px4-dump CAL_ACC0_ID=1310988 SYS_AUTOSTART=4001
+fake --armed
+frun reset-armed 4 "" --reset
+check reset-armed "armed: not reset" grep -q "armed: not resetting" "$WORK/reset-armed.err"
+fake_stop
+
 # the download does not complete: --load writes nothing, --save no file (exit 2)
 fake --no-ftp --loss 100
 n=$(sets_seen)
@@ -315,6 +340,9 @@ frun conflict-format-bad 2 "" --format xml --save "$WORK/x.param"
 frun conflict-dry-run 2 "" --dry-run --dump
 frun conflict-reboot-dump 2 "" --reboot --dump
 frun conflict-reboot-dry 2 "" --reboot --dry-run --load "$WORK/hand.param"
+frun conflict-reset-dry 2 "" --reset --dry-run --set AHRS_RP_P=1
+frun conflict-reset-dump-save 2 "" --reset --dump --save "$WORK/x.param"
+frun conflict-reset-mode 2 "" --reset=everything
 frun conflict-load-twice 2 "" --load "$WORK/hand.param" --load "$WORK/dry.param"
 frun load-missing 1 "" --load "$WORK/no-such-file.param"
 check conflicts "nothing saved" [ ! -e "$WORK/x.param" ]

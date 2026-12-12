@@ -122,6 +122,10 @@ build/fakevehicle --reset-on-boot BATT_CAPACITY  # a reboot sets it back to its 
 build/fakevehicle --starting 2               # MAV_STATE_BOOT for 2 s, as just powered on
 ```
 
+It resets its parameters to the values it started with like the real ones: `MAV_CMD_PREFLIGHT_STORAGE` 2 or 4
+(ArduPilot at the next boot, PX4 at once), `FORMAT_VERSION` 0 (ArduPilot) or `SYS_AUTOCONFIG` 1 (PX4, the `CAL_*`
+and `SYS_AUTOSTART` stay) at the next boot.
+
 `tools/ci/smoke.sh [BUILD_DIR]` downloads the parameters with `fpl --dump` from it over MAVFTP, over
 `PARAM_REQUEST_LIST`, with 30% packet loss and as PX4, and checks that every path gives the same values.
 Then it writes with `fpl --set`: confirmed by the echo, refused, with every echo lost, with the link going away
@@ -132,7 +136,8 @@ loads back with `--load --dry-run` as all unchanged (Mission Planner and QGround
 a hand-made file gives every kind of result (changed, unknown, invalid, skipped, a `--set` over the file),
 `--dry-run` writes nothing, `--reboot` reboots only when something was written and not an armed vehicle,
 writes the parameters that appear after the reboot and reports a value the reboot set back as `not-kept`, and
-conflicting options exit with 2 (CI runs it on an ASan build).
+`--reset` in each mode (with a `--save` before and a `--set` after it, refused when armed or `keep-airframe` on
+ArduPilot), and conflicting options exit with 2 (CI runs it on an ASan build).
 
 PX4 SITL ([quickstart](https://docs.px4.io/main/en/simulation/px4_simulation_quickstart)): on Linux
 `docker run --rm -it --network host px4io/px4-sitl:latest`, on macOS (Docker Desktop, OrbStack) the same

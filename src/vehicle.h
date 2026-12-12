@@ -30,6 +30,19 @@ typedef enum {
 	RB_SETTLE, /* it talks again: waiting until it finished starting up */
 } reboot_state_t;
 
+/* Reset of the parameters to their defaults (then a reboot) */
+typedef enum {
+	RESET_PARAMS,		 /* the parameters (ArduPilot: missions stay; PX4: but the flight time) */
+	RESET_FULL,			 /* ArduPilot: all storage, missions too (FORMAT_VERSION 0); PX4: all */
+	RESET_KEEP_AIRFRAME, /* PX4 only: the airframe's defaults, airframe and calibration stay */
+} reset_mode_t;
+
+typedef enum {
+	RS_IDLE,
+	RS_CMD,	  /* MAV_CMD_PREFLIGHT_STORAGE sent, waiting for its COMMAND_ACK */
+	RS_WRITE, /* FORMAT_VERSION / SYS_AUTOCONFIG being written */
+} reset_state_t;
+
 typedef void (*vehicle_msg_fn)(void *ctx, int level, const char *text);
 
 enum { MSG_INFO = 0, MSG_OK, MSG_WARN, MSG_ERR };
@@ -84,9 +97,18 @@ typedef struct vehicle {
 	double rb_at;		   /* when the current reboot state began */
 	bool rb_went_down;	   /* link or heartbeat lost since the command */
 	double last_param_set; /* when the last PARAM_SET was sent */
-	bool rb_warned;		   /* "has not come back" reported */
-	double rb_ready_at;	   /* RB_SETTLE: heartbeat out of MAV_STATE_BOOT, 0 not yet */
-	bool starting;		   /* RB_SETTLE of a vehicle found while it starts up, not rebooted */
+	/* reset */
+	reset_state_t rs;
+	reset_mode_t rs_mode;
+	double rs_at;
+	int rs_tries;
+	int rs_idx;				   /* RS_WRITE: the parameter written */
+	int rs_result;			   /* 1: done, the reboot follows; -1: failed; 0: none yet */
+	bool rs_erase;			   /* the reboot after it erases all the storage (ArduPilot full) */
+	double storage_busy_until; /* after that erase: no reboot before this */
+	bool rb_warned;			   /* "has not come back" reported */
+	double rb_ready_at;		   /* RB_SETTLE: heartbeat out of MAV_STATE_BOOT, 0 not yet */
+	bool starting;			   /* RB_SETTLE of a vehicle found while it starts up, not rebooted */
 
 	char statustext[160];
 	uint8_t statustext_sev;
@@ -118,6 +140,14 @@ bool vehicle_rebooting(const vehicle_t *v);
 /* The first download: when the vehicle has finished starting up (it was just
  * powered on: ArduPilot still registers its parameters then). */
 void vehicle_start(vehicle_t *v);
+/* Reset the parameters to their defaults, then reboot (and download them
+ * again). The caller checks first as for vehicle_reboot() and clears the
+ * edits. false: this firmware can't (said why). rs_result tells the outcome. */
+bool vehicle_reset(vehicle_t *v, reset_mode_t mode);
+bool vehicle_resetting(const vehicle_t *v);
+/* After a full reset of ArduPilot it is still rewriting its storage: writes
+ * wait. Seconds left, 0: not busy. */
+double vehicle_storage_busy(const vehicle_t *v, double now);
 bool vehicle_starting(const vehicle_t *v);
 
 /* Parameter operations */

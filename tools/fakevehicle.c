@@ -22,6 +22,11 @@
  * reboot; --reset-on-boot NAME gives NAME its first value back at each one.
  * --starting S: MAV_STATE_BOOT for the first S seconds, as just powered on.
  *
+ * Reset to defaults (the values it started with): MAV_CMD_PREFLIGHT_STORAGE
+ * param1 2 or 4 (ArduPilot: at the next boot; PX4: at once), FORMAT_VERSION 0
+ * (ArduPilot) or SYS_AUTOCONFIG 1 (PX4: CAL_* and SYS_AUTOSTART stay) at the
+ * next boot.
+ *
  *   fakevehicle [--px4] [--udp HOST:PORT | --tcp PORT | --pty] [--params FILE]
  *               [--count N] [--loss PCT] [--rate N] [--sysid N] [--v1]
  *               [--no-ftp] [--armed] [--boot-time S]
@@ -77,6 +82,9 @@ static bool outage_now;			  /* go away at the end of this loop */
 static int appear_on_boot;		  /* new parameters at the first reboot */
 static const char *reset_on_boot; /* this one is set back at every reboot */
 static double reset_value;
+static double *defaults;   /* the values it started with */
+static bool erase_at_boot; /* ArduPilot: PREFLIGHT_STORAGE reset, done at the next boot */
+static int NDEF;		   /* how many have a default */
 
 static int fd = -1, listen_fd = -1, pty_slave = -1;
 static bool is_udp;
@@ -125,6 +133,7 @@ static void builtin_params(int count) {
 		add_param("SDLOG_PROFILE", MAV_PARAM_TYPE_INT32, 1);
 		add_param("CAL_ACC0_ID", MAV_PARAM_TYPE_INT32, 1310988);
 		add_param("SENS_BOARD_ROT", MAV_PARAM_TYPE_INT32, 0);
+		add_param("SYS_AUTOCONFIG", MAV_PARAM_TYPE_INT32, 0);
 		add_param("NAV_RCL_ACT", MAV_PARAM_TYPE_INT32, 2);
 		add_param("MIS_TAKEOFF_ALT", MAV_PARAM_TYPE_REAL32, 2.5);
 	} else {
@@ -471,8 +480,10 @@ static void handle(const mavlink_message_t *msg) {
 		for (int i = 0; i < NP; i++) {
 			if (strcmp(P[i].name, n) != 0)
 				continue;
-			if (strcmp(n, "FORMAT_VERSION") != 0) /* emulate a param the FC refuses */
-				P[i].value = decode(P[i].type, s.param_value);
+			/* emulate a param the FC refuses; 0 is the reset at the next boot */
+			double v = decode(P[i].type, s.param_value);
+			if (strcmp(n, "FORMAT_VERSION") != 0 || v == 0)
+				P[i].value = v;
 			sets_seen++;
 			bool reply = sets_seen > set_noreply && !(outage_after && sets_seen == outage_after);
 			fprintf(stderr, "PARAM_SET %s = %g%s\n", n, P[i].value, reply ? "" : " (not answered)");
@@ -497,6 +508,14 @@ static void handle(const mavlink_message_t *msg) {
 				c.command == MAV_CMD_REQUEST_AUTOPILOT_CAPABILITIES) {
 			send_version();
 			result = MAV_RESULT_ACCEPTED;
+		} else if (c.command == MAV_CMD_PREFLIGHT_STORAGE && ((int)c.param1 == 2 || (int)c.param1 == 4)) {
+			result = armed ? MAV_RESULT_TEMPORARILY_REJECTED : MAV_RESULT_ACCEPTED;
+			if (!armed && px4)
+				for (int i = 0; i < NP; i++)
+					P[i].value = defaults[i];
+			else if (!armed)
+				erase_at_boot = true;
+			fprintf(stderr, "reset %s\n", armed ? "refused (armed)" : "accepted");
 		} else if (c.command == MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN && (int)c.param1 == 1) {
 			/* refused when armed, like the real ones (ArduPilot: FAILED, PX4: DENIED) */
 			result = armed ? (px4 ? MAV_RESULT_DENIED : MAV_RESULT_FAILED) : MAV_RESULT_ACCEPTED;
@@ -567,6 +586,15 @@ static void go_down(double now, bool reboot) {
 		return;
 	}
 	stream_idx = -1;
+	bool erase = erase_at_boot, autoconfig = false;
+	for (int i = 0; i < NP; i++) {
+		erase |= !px4 && strcmp(P[i].name, "FORMAT_VERSION") == 0 && P[i].value == 0;
+		autoconfig |= px4 && strcmp(P[i].name, "SYS_AUTOCONFIG") == 0 && P[i].value >= 1;
+	}
+	for (int i = 0; i < NP && (erase || autoconfig); i++) /* the parameters that appeared stay */
+		if (i < NDEF && !(autoconfig && (strncmp(P[i].name, "CAL_", 4) == 0 || strcmp(P[i].name, "SYS_AUTOSTART") == 0)))
+			P[i].value = defaults[i];
+	erase_at_boot = false;
 	for (int i = 0; i < NP; i++) {
 		if (strcmp(P[i].name, "STAT_BOOTCNT") == 0)
 			P[i].value++;
@@ -698,6 +726,10 @@ int main(int argc, char **argv) {
 	}
 	if (params ? !load_params(params) : (builtin_params(count), false))
 		return 1;
+	NDEF	 = NP;
+	defaults = malloc((size_t)NP * sizeof *defaults);
+	for (int i = 0; i < NP; i++)
+		defaults[i] = P[i].value;
 	for (int i = 0; reset_on_boot && i < NP; i++)
 		if (strcmp(P[i].name, reset_on_boot) == 0)
 			reset_value = P[i].value;

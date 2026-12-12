@@ -22,7 +22,7 @@ typedef enum {
 } ui_mode_t;
 
 typedef enum { PROMPT_SAVE, PROMPT_LOAD } prompt_kind_t;
-typedef enum { CONFIRM_QUIT, CONFIRM_UNDO_ALL, CONFIRM_REBOOT } confirm_kind_t;
+typedef enum { CONFIRM_QUIT, CONFIRM_UNDO_ALL, CONFIRM_REBOOT, CONFIRM_RESET } confirm_kind_t;
 
 typedef struct lineedit {
 	char buf[512];
@@ -87,7 +87,7 @@ typedef struct ui {
 	prompt_kind_t prompt_kind;
 	lineedit_t prompt;
 	confirm_kind_t confirm_kind;
-	char confirm_text[200];
+	char confirm_text[320];
 
 	/* geometry from the last render, for mouse hit testing */
 	int table_y0, table_y1;

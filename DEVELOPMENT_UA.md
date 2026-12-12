@@ -120,6 +120,10 @@ build/fakevehicle --reset-on-boot BATT_CAPACITY  # перезавантажен�
 build/fakevehicle --starting 2               # MAV_STATE_BOOT перші 2 с, як щойно ввімкнений
 ```
 
+Він скидає параметри до значень, з якими стартував, як справжні: `MAV_CMD_PREFLIGHT_STORAGE` 2 або 4 (ArduPilot —
+на наступному старті, PX4 — одразу), `FORMAT_VERSION` 0 (ArduPilot) або `SYS_AUTOCONFIG` 1 (PX4, `CAL_*` і
+`SYS_AUTOSTART` лишаються) — на наступному старті.
+
 `tools/ci/smoke.sh [КАТАЛОГ_ЗБІРКИ]` завантажує з нього параметри через `fpl --dump`: через MAVFTP, через
 `PARAM_REQUEST_LIST`, з 30% втрат пакетів і як PX4, і перевіряє, що всі шляхи дають ті самі значення.
 Потім записує через `fpl --set`: з підтвердженням луною, з відмовою, з утраченою луною, з обривом зв'язку
@@ -129,7 +133,8 @@ build/fakevehicle --starting 2               # MAV_STATE_BOOT перші 2 с, �
 (Mission Planner і QGroundControl, ArduPilot і PX4), саморобний файл дає всі види результатів (змінені,
 unknown, invalid, skipped, `--set` поверх файлу), `--dry-run` нічого не записує, `--reboot` перезавантажує лише
 коли щось записано і не взведений апарат, записує параметри, що з'явилися після перезавантаження, і позначає
-`not-kept` значення, яке перезавантаження повернуло, а несумісні опції завершуються з кодом 2 (CI запускає його
+`not-kept` значення, яке перезавантаження повернуло, `--reset` у кожному режимі (з `--save` перед ним і `--set`
+після, з відмовою для взведеного апарата і для `keep-airframe` на ArduPilot), а несумісні опції завершуються з кодом 2 (CI запускає його
 на ASan-збірці).
 
 PX4 SITL ([quickstart](https://docs.px4.io/main/en/simulation/px4_simulation_quickstart)): на Linux

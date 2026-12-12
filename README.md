@@ -80,6 +80,7 @@ fpl --save backup.param      # no UI: save the parameters to a file (Mission Pla
 fpl --load backup.param --dry-run   # no UI: show what loading the file would change
 fpl --load backup.param      # no UI: write the parameters of the file, print what was confirmed
 fpl --load backup.param --reboot    # and reboot when they need it, then write what appeared
+fpl --save old.param --reset # no UI: save, then reset the parameters to their defaults and reboot
 fpl --set MPC_XY_VEL_MAX=10 --set MIS_TAKEOFF_ALT=5 udp:14550   # no UI: write, print what was confirmed
 ```
 
@@ -193,6 +194,33 @@ fpl --save - --format qgc udp:14550 > px4.params
 fpl --load backup.param --set SYSID_THISMAV=2 --dry-run
 ```
 
+## Resetting to defaults
+
+`D` (or `--reset` without the UI) resets the parameters to their defaults and reboots the flight controller, then
+downloads them again. Setup and calibration are lost: save them first (`s`, or `--save FILE` / `--dump` before
+`--reset` on the same command line). It asks which reset and takes only its own keys, not `Enter`:
+
+| | ArduPilot | PX4 |
+|---|---|---|
+| `y`, `--reset` | the parameters (`MAV_CMD_PREFLIGHT_STORAGE` 2, as QGroundControl); missions stay | all but the flight time (`MAV_CMD_PREFLIGHT_STORAGE` 2); the airframe too |
+| `f`, `--reset=full` | all the storage, missions, fence and rally too (`FORMAT_VERSION` 0, as Mission Planner): as a board flashed for the first time | everything, the flight time too (`MAV_CMD_PREFLIGHT_STORAGE` 4) |
+| `k`, `--reset=keep-airframe` | — | the airframe's defaults (`SYS_AUTOCONFIG` 1): the airframe, calibration, flight time and `MAV_SYS_ID` stay |
+
+Not while the vehicle is armed. On the command line the steps go in order: `--dump` / `--save`, the reset (with
+the reboot), then `--load` / `--set`, so
+
+```sh
+fpl --save before.param --reset --load backup.param --reboot
+```
+
+saves what the vehicle has, resets it and loads a backup into a clean vehicle: nothing of the setup before stays,
+such as hardware turned on once. The exit code is 4 when the reset was refused or the reboot failed.
+
+After `f` on ArduPilot the flight controller rewrites all its storage while it starts, and goes on writing flash
+for a while: parameters written in the first seconds came back from the next reboot with garbage on a SpeedyBee F4.
+So for 30 s after that start nothing is written (`w` says how long to wait, `--load` / `--set` wait by themselves)
+and no reboot is sent.
+
 ## Rebooting the flight controller
 
 `R` reboots the flight controller (`MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN`), for example after writing a parameter that
@@ -277,6 +305,7 @@ The cache lives in `$XDG_CACHE_HOME/fpl` (`~/.cache/fpl`). `--offline` downloads
 | `w` | write the edited parameters to the vehicle (like "Write Params" in MP) |
 | `r` | re-download all parameters |
 | `R` | reboot the flight controller, then re-download the parameters (asks first, `y` to confirm) |
+| `D` | reset the parameters to their defaults, then reboot (asks which reset: `y` / `f` / `k`) |
 | `z` / `Z` | undo the edit of this / all parameters |
 | `/` | search names and descriptions (name matches first), `Esc` clears |
 | `m` | only parameters edited in this session (not written yet, or failed to write) |

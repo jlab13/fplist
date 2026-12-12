@@ -30,6 +30,12 @@
  * reboots 200 ms after the command. A reboot in the middle lost every
  * parameter of a SpeedyBee F4 (the storage was formatted at the next boot). */
 #define RB_STORE_WAIT 5.0
+/* After ArduPilot erased all its storage at boot (FORMAT_VERSION 0) it is
+ * still rewriting flash for a while: on a SpeedyBee F4, parameters written in
+ * the first seconds after that came back after the next reboot with garbage
+ * (INS_ACCOFFS, INS_ACCSCAL: 8.5e-41, 0) twice in three tries; written 60 s
+ * later they were kept. Writes and reboots wait this long after that boot. */
+#define RB_ERASE_WAIT 30.0
 
 static void vmsg(vehicle_t *v, int level, const char *fmt, ...) PRINTF_LIKE(3, 4);
 static void vmsg(vehicle_t *v, int level, const char *fmt, ...) {
@@ -300,7 +306,7 @@ static void reboot_send(vehicle_t *v) {
 
 void vehicle_reboot(vehicle_t *v) {
 	double now = now_s();
-	if (v->last_param_set > 0 && now - v->last_param_set < RB_STORE_WAIT) {
+	if ((v->last_param_set > 0 && now - v->last_param_set < RB_STORE_WAIT) || now < v->storage_busy_until) {
 		v->rb	 = RB_STORE;
 		v->rb_at = now;
 		vmsg(v, MSG_INFO, "%s", _("Waiting for the flight controller to store the parameters..."));
@@ -352,13 +358,19 @@ static void reboot_accepted(vehicle_t *v) {
 	vmsg(v, MSG_OK, "%s", _("The flight controller is rebooting..."));
 }
 
+static void reset_ack(vehicle_t *v, uint8_t result);
+
 static void on_command_ack(vehicle_t *v, const mavlink_message_t *msg) {
 	mavlink_command_ack_t a;
 	mavlink_msg_command_ack_decode(msg, &a);
-	if (a.command != MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN || v->rb != RB_SENT)
-		return;
 	if (a.target_system && a.target_system != v->gcs_sysid)
 		return; /* another GCS asked */
+	if (a.command == MAV_CMD_PREFLIGHT_STORAGE && v->rs == RS_CMD) {
+		reset_ack(v, a.result);
+		return;
+	}
+	if (a.command != MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN || v->rb != RB_SENT)
+		return;
 	LOG("vehicle: reboot COMMAND_ACK result %u", a.result);
 	if (a.result == MAV_RESULT_ACCEPTED) {
 		reboot_accepted(v);
@@ -368,12 +380,132 @@ static void on_command_ack(vehicle_t *v, const mavlink_message_t *msg) {
 	}
 }
 
+/* ------------------------------------------------------------------------ */
+/* reset to defaults                                                          */
+
+#define RS_ACK_TIMEOUT 2.0 /* no COMMAND_ACK: sent again (a repeat is harmless) */
+#define RS_TRIES 3
+
+static void reset_send(vehicle_t *v) {
+	mavlink_message_t msg;
+	/* param1 2: reset the parameters (PX4: all but the flight time), 4: PX4 all;
+	 * param2 -1: leave the mission storage alone (as QGroundControl) */
+	mavlink_command_long_t c = {
+			.target_system	  = v->sysid,
+			.target_component = v->compid,
+			.command		  = MAV_CMD_PREFLIGHT_STORAGE,
+			.param1			  = v->rs_mode == RESET_FULL ? 4 : 2,
+			.param2			  = -1,
+			.confirmation	  = (uint8_t)(v->rs_tries > 0),
+	};
+	mavlink_msg_command_long_encode_status(v->gcs_sysid, v->gcs_compid, &v->link.tx_status, &msg, &c);
+	link_send(&v->link, &msg);
+	v->rs_tries++;
+	v->rs_at = now_s();
+	/* the firmware writes the reset to flash: the reboot waits for it */
+	v->last_param_set = v->rs_at;
+	LOG("vehicle: PREFLIGHT_STORAGE %.0f sent (try %d)", c.param1, v->rs_tries);
+}
+
+static void reset_done(vehicle_t *v) {
+	v->rs		 = RS_IDLE;
+	v->rs_result = 1;
+	v->rs_erase	 = v->rs_mode == RESET_FULL && v->fw == VFW_ARDUPILOT;
+	vmsg(v, MSG_OK, "%s", _("Parameters reset to their defaults - rebooting the flight controller"));
+	vehicle_reboot(v);
+}
+
+static void reset_failed(vehicle_t *v) {
+	v->rs		 = RS_IDLE;
+	v->rs_result = -1;
+}
+
+static void reset_ack(vehicle_t *v, uint8_t result) {
+	LOG("vehicle: PREFLIGHT_STORAGE COMMAND_ACK result %u", result);
+	if (result == MAV_RESULT_ACCEPTED) {
+		v->last_param_set = now_s();
+		reset_done(v);
+	} else if (result != MAV_RESULT_IN_PROGRESS) {
+		vmsg(v, MSG_ERR, _("The flight controller refused to reset the parameters (%s)"), mav_result_text(result));
+		reset_failed(v);
+	}
+}
+
+bool vehicle_reset(vehicle_t *v, reset_mode_t mode) {
+	bool ardupilot = v->fw == VFW_ARDUPILOT;
+	v->rs_mode	   = mode;
+	v->rs_tries	   = 0;
+	v->rs_result   = 0;
+	/* ArduPilot erases all its storage when FORMAT_VERSION does not match at
+	 * boot (as Mission Planner resets); PX4 resets to the airframe's defaults
+	 * at boot with SYS_AUTOCONFIG 1 */
+	const char *pname = mode == RESET_FULL && ardupilot ? "FORMAT_VERSION" : mode == RESET_KEEP_AIRFRAME ? "SYS_AUTOCONFIG" : NULL;
+	if (mode == RESET_KEEP_AIRFRAME && v->fw != VFW_PX4) {
+		vmsg(v, MSG_ERR, "%s", _("Keeping the airframe is for PX4 only"));
+		v->rs_result = -1;
+		return false;
+	}
+	if (!pname) {
+		v->rs = RS_CMD;
+		reset_send(v);
+		vmsg(v, MSG_INFO, "%s", _("Resetting the parameters to their defaults..."));
+		return true;
+	}
+	int idx = ps_find(v->ps, pname);
+	if (idx < 0 || !v->ps->v[idx].have_value) {
+		vmsg(v, MSG_ERR, _("The vehicle has no parameter %s: can't reset this way"), pname);
+		v->rs_result = -1;
+		return false;
+	}
+	param_t *p		 = &v->ps->v[idx];
+	p->pending		 = true;
+	p->pending_value = mode == RESET_FULL ? 0 : 1;
+	p->wstate		 = PW_NONE;
+	v->rs			 = RS_WRITE;
+	v->rs_idx		 = idx;
+	v->rs_at		 = now_s();
+	vehicle_write_pending(v);
+	vmsg(v, MSG_INFO, _("Resetting the parameters to their defaults (%s = %.0f)..."), pname, p->pending_value);
+	return true;
+}
+
+bool vehicle_resetting(const vehicle_t *v) { return v->rs != RS_IDLE; }
+
+double vehicle_storage_busy(const vehicle_t *v, double now) { return now < v->storage_busy_until ? v->storage_busy_until - now : 0; }
+
+static void tick_reset(vehicle_t *v, double now) {
+	switch (v->rs) {
+	case RS_IDLE:
+		break;
+	case RS_CMD:
+		if (now - v->rs_at < RS_ACK_TIMEOUT)
+			break;
+		if (v->rs_tries < RS_TRIES) {
+			reset_send(v);
+		} else {
+			vmsg(v, MSG_ERR, "%s", _("The flight controller did not answer the reset command"));
+			reset_failed(v);
+		}
+		break;
+	case RS_WRITE: {
+		const param_t *p = &v->ps->v[v->rs_idx];
+		if (PW_BUSY(p->wstate))
+			break;
+		if (p->wstate == PW_NONE && !p->pending)
+			reset_done(v);
+		else if (p->wstate == PW_FAILED || (p->wstate == PW_UNCONFIRMED && !vehicle_alive(v, now)))
+			reset_failed(v); /* the write said why */
+		break;
+	}
+	}
+}
+
 static void tick_reboot(vehicle_t *v, double now) {
 	switch (v->rb) {
 	case RB_IDLE:
 		break;
 	case RB_STORE:
-		if (now - v->last_param_set >= RB_STORE_WAIT)
+		if (now - v->last_param_set >= RB_STORE_WAIT && now >= v->storage_busy_until)
 			reboot_send(v);
 		break;
 	case RB_SENT:
@@ -442,9 +574,13 @@ static void on_message(void *ctx, link_t *l, const mavlink_message_t *msg) {
 			 * the first heartbeat), and says MAV_STATE_BOOT until it is done:
 			 * the download waits for that */
 			v->reconnecting = false;
-			v->rb			= RB_SETTLE;
-			v->rb_at		= now_s();
-			v->rb_ready_at	= started ? v->rb_at : 0;
+			if (v->rs_erase) { /* it erased its storage while starting: still writing flash */
+				v->storage_busy_until = now_s() + RB_ERASE_WAIT;
+				v->rs_erase			  = false;
+			}
+			v->rb		   = RB_SETTLE;
+			v->rb_at	   = now_s();
+			v->rb_ready_at = started ? v->rb_at : 0;
 			vmsg(v, MSG_OK, "%s", _("The flight controller has restarted - reloading the parameters"));
 		} else if (v->reconnecting) {
 			v->reconnecting = false;
@@ -890,6 +1026,7 @@ void vehicle_tick(vehicle_t *v, double now) {
 	if (v->link.connecting)
 		return;
 
+	tick_reset(v, now);
 	tick_reboot(v, now);
 	if (!v->hb_lost && !v->reconnecting && v->rb == RB_IDLE && now - v->last_hb_rx >= HB_TIMEOUT) {
 		v->hb_lost = true;

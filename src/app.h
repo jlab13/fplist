@@ -48,6 +48,8 @@ typedef struct app_opts {
 	bool dry_run;
 	bool load;	 /* the sets include a file */
 	bool reboot; /* reboot after the writes that need it, write what appears */
+	bool reset;	 /* --reset: after --dump / --save, before --load / --set */
+	reset_mode_t reset_mode;
 } app_opts_t;
 
 typedef enum { PHASE_DETECT, PHASE_VEHICLE } app_phase_t;
@@ -79,7 +81,14 @@ typedef struct app {
 	double reboot_sent_at;
 	int reboots;
 	double started; /* --timeout counts from here */
-	int reboot_rc;	/* 4: --reboot did not reboot, or after it something is wrong */
+	/* headless: --dump / --save, --reset, --load / --set in this order */
+	enum { H_PRE, H_RESET, H_SETS } hstage;
+	double reset_sent_at;
+	double *pre_values; /* before the reset, NAN: no value */
+	int pre_n;
+	bool erase_wait_said;
+	bool reset_reported;
+	int reboot_rc; /* 4: --reboot did not reboot, or after it something is wrong */
 
 	char msg[256];
 	int msg_level;
@@ -98,6 +107,8 @@ void app_refresh(app_t *a);
 /* Reboot the flight controller. app_can_reboot() says why not (a message). */
 bool app_can_reboot(app_t *a);
 void app_reboot(app_t *a);
+/* Reset the parameters to their defaults (the edits are dropped), then reboot. */
+void app_reset(app_t *a, reset_mode_t mode);
 void app_toggle_fav(app_t *a, int idx);
 void app_save_file(app_t *a, const char *path);
 void app_load_file(app_t *a, const char *path);

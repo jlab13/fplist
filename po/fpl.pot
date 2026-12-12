@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpl 0.3.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 13:57+0200\n"
+"POT-Creation-Date: 2026-12-12 15:49+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,129 +22,136 @@ msgstr ""
 msgid "%s is being written, try again in a moment"
 msgstr ""
 
-#: src/app.c:87 src/app.c:119
+#: src/app.c:87 src/app.c:124
 msgid "Not connected"
 msgstr ""
 
-#: src/app.c:91 src/app.c:109
+#: src/app.c:91 src/app.c:114
 msgid "Wait for the flight controller to restart"
 msgstr ""
 
 #: src/app.c:96
+#, c-format
+msgid ""
+"The flight controller is still rewriting its storage after the reset: wait "
+"%.0f s"
+msgstr ""
+
+#: src/app.c:101
 msgid "Nothing to write - edit a value first (Enter)"
 msgstr ""
 
-#: src/app.c:98 src/app.c:479
+#: src/app.c:103 src/app.c:491
 #, c-format
 msgid "Writing %d parameter..."
 msgid_plural "Writing %d parameters..."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app.c:105 src/app.c:132
+#: src/app.c:110 src/app.c:137
 msgid "Wait for the write to finish"
 msgstr ""
 
-#: src/app.c:113
+#: src/app.c:118
 msgid "Refreshing parameters..."
 msgstr ""
 
-#: src/app.c:123
+#: src/app.c:128
 msgid "The flight controller is already rebooting"
 msgstr ""
 
-#: src/app.c:128
+#: src/app.c:133
 msgid "The vehicle is armed: disarm it before rebooting"
 msgstr ""
 
-#: src/app.c:142
+#: src/app.c:154
 msgid "Rebooting the flight controller..."
 msgstr ""
 
-#: src/app.c:212 src/app.c:669
+#: src/app.c:224 src/app.c:681
 #, c-format
 msgid "Saved %d parameter to %s"
 msgid_plural "Saved %d parameters to %s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app.c:214
+#: src/app.c:226
 #, c-format
 msgid "Save failed: %s"
 msgstr ""
 
-#: src/app.c:261
+#: src/app.c:273
 #, c-format
 msgid "Load failed: %s"
 msgstr ""
 
-#: src/app.c:288
+#: src/app.c:300
 #, c-format
 msgid ", %d skipped"
 msgstr ""
 
-#: src/app.c:290
+#: src/app.c:302
 #, c-format
 msgid ", %d invalid"
 msgstr ""
 
-#: src/app.c:295
+#: src/app.c:307
 #, c-format
 msgid "Loaded %s: %d changed, %d same, %d not on vehicle%s%s"
 msgstr ""
 
-#: src/app.c:296
+#: src/app.c:308
 msgid " - press w to write"
 msgstr ""
 
-#: src/app.c:330
+#: src/app.c:342
 #, c-format
 msgid "fpl: %s: %d line is not a parameter\n"
 msgid_plural "fpl: %s: %d lines are not parameters\n"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app.c:347
+#: src/app.c:359
 #, c-format
 msgid "Connected to %s %s (sysid %u) via %s"
 msgstr ""
 
-#: src/app.c:373
+#: src/app.c:385
 msgid "loading metadata..."
 msgstr ""
 
-#: src/app.c:393
+#: src/app.c:405
 msgid "no metadata"
 msgstr ""
 
-#: src/app.c:462
+#: src/app.c:474
 #, c-format
 msgid "fpl: the vehicle has no parameter %s\n"
 msgstr ""
 
-#: src/app.c:477
+#: src/app.c:489
 #, c-format
 msgid "fpl: the file is for system id %d, the vehicle is system id %u\n"
 msgstr ""
 
-#: src/app.c:555
+#: src/app.c:567
 #, c-format
 msgid "fpl: not rebooting again after %d reboots\n"
 msgstr ""
 
-#: src/app.c:560
+#: src/app.c:572
 msgid "fpl: the vehicle is armed: not rebooting"
 msgstr ""
 
-#: src/app.c:589
+#: src/app.c:601 src/app.c:720
 msgid "fpl: the parameters were not downloaded after the reboot"
 msgstr ""
 
-#: src/app.c:612
+#: src/app.c:624
 msgid "fpl: not all parameters were downloaded; nothing written"
 msgstr ""
 
-#: src/app.c:646
+#: src/app.c:658
 #, c-format
 msgid ""
 "fpl: %d parameter from the file is not on the vehicle; if the file turns on "
@@ -155,42 +162,64 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app.c:660
+#: src/app.c:672
 #, c-format
 msgid "fpl: not all parameters were downloaded; %s not written\n"
 msgstr ""
 
-#: src/app.c:665
+#: src/app.c:677
 #, c-format
 msgid "fpl: save failed: %s\n"
 msgstr ""
 
-#: src/app.c:704
+#: src/app.c:693
+msgid "fpl: the vehicle is armed: not resetting"
+msgstr ""
+
+#: src/app.c:733
+#, c-format
+msgid "Reset: %d parameter changed, %d appeared"
+msgid_plural "Reset: %d parameters changed, %d appeared"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/app.c:777
+#, c-format
+msgid ""
+"Waiting %.0f s for the flight controller to rewrite its storage after the "
+"reset..."
+msgstr ""
+
+#: src/app.c:834
 msgid "fpl: cannot initialise the terminal\n"
 msgstr ""
 
-#: src/app.c:708
+#: src/app.c:838
 msgid "Searching for vehicle...\n"
 msgstr ""
 
-#: src/app.c:785
+#: src/app.c:896
 #, c-format
 msgid "fpl: timeout (%s)\n"
 msgstr ""
 
-#: src/app.c:786
+#: src/app.c:897
 msgid "no vehicle found"
 msgstr ""
 
-#: src/app.c:787
+#: src/app.c:898
+msgid "parameter reset"
+msgstr ""
+
+#: src/app.c:899
 msgid "parameter write"
 msgstr ""
 
-#: src/app.c:788
+#: src/app.c:900
 msgid "parameter download"
 msgstr ""
 
-#: src/detect.c:251 src/ui.c:514
+#: src/detect.c:251 src/ui.c:517
 msgid "waiting"
 msgstr ""
 
@@ -298,6 +327,12 @@ msgid ""
 "                        values, then write what the file has and the "
 "vehicle\n"
 "                        had not before (new hardware turned on)\n"
+"      --reset[=MODE]    no UI: reset the parameters to their defaults and\n"
+"                        reboot; after --dump / --save, before --load / --"
+"set.\n"
+"                        MODE params (default; PX4: the airframe too), full\n"
+"                        (ArduPilot: missions too; PX4: flight time too),\n"
+"                        keep-airframe (PX4: airframe and calibration stay)\n"
 "  -t, --timeout SEC     with --dump, --save, --load, --set: give up after "
 "SEC\n"
 "                        seconds (default 90)\n"
@@ -307,73 +342,78 @@ msgid ""
 "  -h, --help            this help\n"
 msgstr ""
 
-#: src/main.c:75
+#: src/main.c:80
 msgid "No USB serial ports found.\n"
 msgstr ""
 
-#: src/main.c:81
+#: src/main.c:86
 msgid "flight controller"
 msgstr ""
 
-#: src/main.c:81
+#: src/main.c:86
 msgid "other"
 msgstr ""
 
-#: src/main.c:81
+#: src/main.c:86
 msgid "telemetry radio"
 msgstr ""
 
-#: src/main.c:83
+#: src/main.c:88
 msgid "  (bootloader)"
 msgstr ""
 
 #. TRANSLATORS: first %s is what was expected (baud rate, port, ...)
-#: src/main.c:93 src/main.c:212 src/main.c:225 src/main.c:235 src/main.c:246
+#: src/main.c:98 src/main.c:219 src/main.c:232 src/main.c:242 src/main.c:253
+#: src/main.c:272
 #, c-format
 msgid "fpl: invalid %s '%s'\n"
 msgstr ""
 
-#: src/main.c:168
+#: src/main.c:175
 msgid "baud rate"
 msgstr ""
 
-#: src/main.c:171 src/main.c:174
+#: src/main.c:178 src/main.c:181
 msgid "system id"
 msgstr ""
 
-#: src/main.c:186 src/main.c:189
+#: src/main.c:193 src/main.c:196
 msgid "port"
 msgstr ""
 
-#: src/main.c:239
+#: src/main.c:246
 msgid "fpl: --load can be given once\n"
 msgstr ""
 
-#: src/main.c:257
+#: src/main.c:277
 msgid "timeout"
 msgstr ""
 
-#: src/main.c:283
+#: src/main.c:303
 msgid "fpl: only one connection can be given\n"
 msgstr ""
 
-#: src/main.c:288
+#: src/main.c:309
 msgid "fpl: --dump, --save and --load/--set cannot be used together\n"
 msgstr ""
 
-#: src/main.c:292
+#: src/main.c:313
 msgid "fpl: --format only works with --save (--load reads either format)\n"
 msgstr ""
 
-#: src/main.c:296
+#: src/main.c:317
 msgid "fpl: --dry-run only works with --load or --set\n"
 msgstr ""
 
-#: src/main.c:300
+#: src/main.c:321
+msgid "fpl: --reset can't be a --dry-run\n"
+msgstr ""
+
+#: src/main.c:325
 msgid "fpl: --reboot only works with --load or --set, without --dry-run\n"
 msgstr ""
 
-#: src/main.c:315
+#: src/main.c:340
 msgid "fpl: nothing to connect to (all auto-detect sources disabled)\n"
 msgstr ""
 
@@ -510,176 +550,193 @@ msgid "  Enter: ok  Esc: cancel"
 msgstr ""
 
 #. TRANSLATORS: the answer keys stay y / n
-#: src/ui.c:454
+#: src/ui.c:457
 #, c-format
 msgid " %s  [y/n]"
 msgstr ""
 
-#: src/ui.c:467
+#: src/ui.c:470
 msgid " q: quit"
 msgstr ""
 
-#: src/ui.c:471
+#: src/ui.c:474
 msgid ""
 " ↑↓ move  Enter edit  / search  w write  r refresh  f fav  m modified  n non-"
 "default  g groups  s save  l load  v wrap  d details  t lang  ? help  q quit"
 msgstr ""
 
-#: src/ui.c:495
+#: src/ui.c:498
 msgid "Connecting:"
 msgstr ""
 
-#: src/ui.c:495
+#: src/ui.c:498
 msgid "Looking for a vehicle on these connections:"
 msgstr ""
 
-#: src/ui.c:502
+#: src/ui.c:505
 msgid "Connection"
 msgstr ""
 
-#: src/ui.c:503
+#: src/ui.c:506
 msgid "Status"
 msgstr ""
 
-#: src/ui.c:521
+#: src/ui.c:524
 #, c-format
 msgid " %llu msgs"
 msgstr ""
 
-#: src/ui.c:533
+#: src/ui.c:536
 msgid "(no candidate ports yet - plug in a flight controller)"
 msgstr ""
 
-#: src/ui.c:538
+#: src/ui.c:541
 msgid "Auto-detect (like QGroundControl): USB flight controllers & SiK radios,"
 msgstr ""
 
-#: src/ui.c:539
+#: src/ui.c:542
 msgid "UDP listen on :14550, TCP 127.0.0.1:5760 (ArduPilot SITL)."
 msgstr ""
 
-#: src/ui.c:540
+#: src/ui.c:543
 msgid ""
 "Force a connection:  fpl /dev/ttyACM0   fpl udp:14550   fpl tcp:host:5760"
 msgstr ""
 
-#: src/ui.c:560
+#: src/ui.c:563
 msgid "Navigation"
 msgstr ""
 
-#: src/ui.c:561
+#: src/ui.c:564
 msgid "move"
 msgstr ""
 
-#: src/ui.c:562
+#: src/ui.c:565
 msgid "page"
 msgstr ""
 
-#: src/ui.c:563
+#: src/ui.c:566
 msgid "first / last"
 msgstr ""
 
-#: src/ui.c:564
+#: src/ui.c:567
 msgid "click, wheel, double click to edit"
 msgstr ""
 
-#: src/ui.c:564
+#: src/ui.c:567
 msgid "mouse"
 msgstr ""
 
-#: src/ui.c:565
+#: src/ui.c:568
 msgid "Editing"
 msgstr ""
 
-#: src/ui.c:566
+#: src/ui.c:569
 msgid "edit value (list / bitmask editor if known)"
 msgstr ""
 
-#: src/ui.c:567
+#: src/ui.c:570
 msgid "undo edit of this / all parameters"
 msgstr ""
 
-#: src/ui.c:568
+#: src/ui.c:571
 msgid "write modified parameters to the vehicle"
 msgstr ""
 
-#: src/ui.c:569
+#: src/ui.c:572
 msgid "refresh (re-download) all parameters"
 msgstr ""
 
-#: src/ui.c:570
+#: src/ui.c:573
 msgid "reboot the flight controller, then re-download"
 msgstr ""
 
-#: src/ui.c:571
-msgid "View"
-msgstr ""
-
-#: src/ui.c:572
-msgid "search name & description, Esc clears"
-msgstr ""
-
-#: src/ui.c:573
-msgid "parameter groups (as in QGroundControl), type to filter"
-msgstr ""
-
 #: src/ui.c:574
-msgid "show only parameters edited in this session"
+msgid "reset the parameters to their defaults (asks how), reboot"
 msgstr ""
 
 #: src/ui.c:575
-msgid "show only parameters that differ from the default"
+msgid "View"
 msgstr ""
 
 #: src/ui.c:576
-msgid "toggle favourite (favourites sort first)"
+msgid "search name & description, Esc clears"
 msgstr ""
 
 #: src/ui.c:577
-msgid "wrap rows (Mission Planner style)"
+msgid "parameter groups (as in QGroundControl), type to filter"
 msgstr ""
 
 #: src/ui.c:578
-msgid "toggle the details pane"
+msgid "show only parameters edited in this session"
 msgstr ""
 
 #: src/ui.c:579
-msgid "descriptions: translation / original English"
+msgid "show only parameters that differ from the default"
 msgstr ""
 
 #: src/ui.c:580
-msgid "Files"
+msgid "toggle favourite (favourites sort first)"
 msgstr ""
 
 #: src/ui.c:581
-msgid "save parameters (Mission Planner .param)"
+msgid "wrap rows (Mission Planner style)"
 msgstr ""
 
 #: src/ui.c:582
-msgid "load parameters from file (become edits)"
+msgid "toggle the details pane"
+msgstr ""
+
+#: src/ui.c:583
+msgid "descriptions: translation / original English"
 msgstr ""
 
 #: src/ui.c:584
+msgid "Files"
+msgstr ""
+
+#: src/ui.c:585
+msgid "save parameters (Mission Planner .param)"
+msgstr ""
+
+#: src/ui.c:586
+msgid "load parameters from file (become edits)"
+msgstr ""
+
+#: src/ui.c:588
 msgid "quit"
 msgstr ""
 
-#: src/ui.c:593
+#: src/ui.c:597
 #, c-format
 msgid "Full Parameter List %s - keys"
 msgstr ""
 
-#: src/ui.c:629
+#: src/ui.c:633
 msgid "terminal too small"
 msgstr ""
 
-#: src/ui.c:717
+#: src/ui.c:721
 #, c-format
 msgid "%d parameter edit not written to the vehicle. Quit anyway?"
 msgid_plural "%d parameter edits not written to the vehicle. Quit anyway?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui.c:733
+#: src/ui.c:735
+msgid ""
+"Reset to defaults and reboot?  y: parameters, airframe too  f: all, flight "
+"time too  k: keep airframe and calibration  n: no  (setup and calibration "
+"are lost: s saves them first)"
+msgstr ""
+
+#: src/ui.c:737
+msgid ""
+"Reset to defaults and reboot?  y: parameters  f: all storage, missions too  "
+"n: no  (setup and calibration are lost: s saves them first)"
+msgstr ""
+
+#: src/ui.c:748
 #, c-format
 msgid ""
 "Reboot the flight controller? %d edit not written yet stays in the table"
@@ -688,50 +745,50 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui.c:737
+#: src/ui.c:752
 msgid "Reboot the flight controller?"
 msgstr ""
 
-#: src/ui.c:898 src/ui.c:908
+#: src/ui.c:913 src/ui.c:923
 msgid "Showing all parameters"
 msgstr ""
 
-#: src/ui.c:900
+#: src/ui.c:915
 msgid "Default values are unknown for this vehicle"
 msgstr ""
 
-#: src/ui.c:902
+#: src/ui.c:917
 msgid "Showing parameters that differ from the default (n: all)"
 msgstr ""
 
-#: src/ui.c:908
+#: src/ui.c:923
 msgid "Showing modified parameters only (m: all)"
 msgstr ""
 
-#: src/ui.c:923
+#: src/ui.c:941
 #, c-format
 msgid "Reverted %s"
 msgstr ""
 
-#: src/ui.c:928
+#: src/ui.c:946
 msgid "Discard all parameter edits?"
 msgstr ""
 
-#: src/ui.c:940
+#: src/ui.c:958
 msgid "No translation of the parameter descriptions is available"
 msgstr ""
 
-#: src/ui.c:946
+#: src/ui.c:964
 #, c-format
 msgid "Parameter descriptions: original English%s"
 msgstr ""
 
-#: src/ui.c:946
+#: src/ui.c:964
 #, c-format
 msgid "Parameter descriptions: translation (%s)"
 msgstr ""
 
-#: src/ui.c:1022
+#: src/ui.c:1053
 #, c-format
 msgid "Discarded %d edit"
 msgid_plural "Discarded %d edits"
@@ -953,211 +1010,242 @@ msgstr ""
 msgid "No parameters match \"%s\" (Esc clears the search)."
 msgstr ""
 
-#: src/vehicle.c:147
+#: src/vehicle.c:153
 #, c-format
 msgid "%s: the vehicle has the new value"
 msgstr ""
 
-#: src/vehicle.c:179
+#: src/vehicle.c:185
 #, c-format
 msgid "Write %s failed (vehicle value %s)"
 msgstr ""
 
-#: src/vehicle.c:200
+#: src/vehicle.c:206
 #, c-format
 msgid "Downloaded %d parameter in %.1f s"
 msgid_plural "Downloaded %d parameters in %.1f s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:203
+#: src/vehicle.c:209
 #, c-format
 msgid "Parameter download incomplete: %d of %d received"
 msgstr ""
 
-#: src/vehicle.c:269
+#: src/vehicle.c:275
 msgid "temporarily rejected"
 msgstr ""
 
-#: src/vehicle.c:271
+#: src/vehicle.c:277
 msgid "denied"
 msgstr ""
 
-#: src/vehicle.c:273
+#: src/vehicle.c:279
 msgid "not supported"
 msgstr ""
 
-#: src/vehicle.c:275
+#: src/vehicle.c:281
 msgid "failed"
 msgstr ""
 
-#: src/vehicle.c:277
+#: src/vehicle.c:283
 msgid "refused"
 msgstr ""
 
-#: src/vehicle.c:306
+#: src/vehicle.c:312
 msgid "Waiting for the flight controller to store the parameters..."
 msgstr ""
 
-#: src/vehicle.c:328
+#: src/vehicle.c:334
 msgid "The flight controller is starting up - waiting for it..."
 msgstr ""
 
-#: src/vehicle.c:340
+#: src/vehicle.c:346
 msgid "Waiting for the flight controller to restart..."
 msgstr ""
 
-#: src/vehicle.c:352
+#: src/vehicle.c:358
 msgid "The flight controller is rebooting..."
 msgstr ""
 
-#: src/vehicle.c:367
+#: src/vehicle.c:379
 #, c-format
 msgid "The flight controller refused to reboot (%s)"
 msgstr ""
 
-#: src/vehicle.c:384
-msgid "The flight controller did not answer the reboot command"
+#: src/vehicle.c:414
+msgid "Parameters reset to their defaults - rebooting the flight controller"
 msgstr ""
 
-#: src/vehicle.c:392
-msgid "The flight controller has not come back yet - still waiting"
+#: src/vehicle.c:429
+#, c-format
+msgid "The flight controller refused to reset the parameters (%s)"
 msgstr ""
 
-#: src/vehicle.c:448
-msgid "The flight controller has restarted - reloading the parameters"
+#: src/vehicle.c:444
+msgid "Keeping the airframe is for PX4 only"
 msgstr ""
 
 #: src/vehicle.c:451
+msgid "Resetting the parameters to their defaults..."
+msgstr ""
+
+#: src/vehicle.c:456
+#, c-format
+msgid "The vehicle has no parameter %s: can't reset this way"
+msgstr ""
+
+#: src/vehicle.c:468
+#, c-format
+msgid "Resetting the parameters to their defaults (%s = %.0f)..."
+msgstr ""
+
+#: src/vehicle.c:486
+msgid "The flight controller did not answer the reset command"
+msgstr ""
+
+#: src/vehicle.c:516
+msgid "The flight controller did not answer the reboot command"
+msgstr ""
+
+#: src/vehicle.c:524
+msgid "The flight controller has not come back yet - still waiting"
+msgstr ""
+
+#: src/vehicle.c:584
+msgid "The flight controller has restarted - reloading the parameters"
+msgstr ""
+
+#: src/vehicle.c:587
 #, c-format
 msgid "Reconnected via %s"
 msgstr ""
 
-#: src/vehicle.c:453
+#: src/vehicle.c:589
 msgid "Vehicle heartbeat restored"
 msgstr ""
 
-#: src/vehicle.c:580
+#: src/vehicle.c:716
 #, c-format
 msgid "Link lost (%s) - reconnecting"
 msgstr ""
 
-#: src/vehicle.c:658
+#: src/vehicle.c:794
 #, c-format
 msgid "Downloaded %d parameter via MAVFTP in %.1f s"
 msgid_plural "Downloaded %d parameters via MAVFTP in %.1f s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:671
+#: src/vehicle.c:807
 #, c-format
 msgid "MAVFTP unavailable (%s), using PARAM_REQUEST_LIST"
 msgstr ""
 
-#: src/vehicle.c:737
+#: src/vehicle.c:873
 #, c-format
 msgid "Reading back %d unconfirmed parameter..."
 msgid_plural "Reading back %d unconfirmed parameters..."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:764
+#: src/vehicle.c:900
 msgid " - reboot required for changes to take effect (R)"
 msgstr ""
 
-#: src/vehicle.c:767
+#: src/vehicle.c:903
 #, c-format
 msgid "Wrote %d of %d parameter: %d failed, %d not confirmed%s"
 msgid_plural "Wrote %d of %d parameters: %d failed, %d not confirmed%s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:769
+#: src/vehicle.c:905
 msgid " - they will be read back when the vehicle answers"
 msgstr ""
 
-#: src/vehicle.c:772
+#: src/vehicle.c:908
 #, c-format
 msgid "Wrote %d parameter (%d confirmed by reading back)%s"
 msgid_plural "Wrote %d parameters (%d confirmed by reading back)%s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:775
+#: src/vehicle.c:911
 #, c-format
 msgid "Wrote %d parameter%s"
 msgid_plural "Wrote %d parameters%s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:787
+#: src/vehicle.c:923
 msgid "No response to parameter list request"
 msgstr ""
 
-#: src/vehicle.c:896
+#: src/vehicle.c:1033
 msgid "No heartbeat from the vehicle"
 msgstr ""
 
-#: src/vehicle.c:933
+#: src/vehicle.c:1070
 msgid "Plane"
 msgstr ""
 
-#: src/vehicle.c:935
+#: src/vehicle.c:1072
 msgid "Quadrotor"
 msgstr ""
 
-#: src/vehicle.c:937
+#: src/vehicle.c:1074
 msgid "Coaxial"
 msgstr ""
 
-#: src/vehicle.c:939
+#: src/vehicle.c:1076
 msgid "Helicopter"
 msgstr ""
 
-#: src/vehicle.c:941
+#: src/vehicle.c:1078
 msgid "Antenna tracker"
 msgstr ""
 
-#: src/vehicle.c:943
+#: src/vehicle.c:1080
 msgid "Airship"
 msgstr ""
 
-#: src/vehicle.c:945
+#: src/vehicle.c:1082
 msgid "Rover"
 msgstr ""
 
-#: src/vehicle.c:947
+#: src/vehicle.c:1084
 msgid "Boat"
 msgstr ""
 
-#: src/vehicle.c:949
+#: src/vehicle.c:1086
 msgid "Submarine"
 msgstr ""
 
-#: src/vehicle.c:951
+#: src/vehicle.c:1088
 msgid "Hexarotor"
 msgstr ""
 
-#: src/vehicle.c:953
+#: src/vehicle.c:1090
 msgid "Octorotor"
 msgstr ""
 
-#: src/vehicle.c:955
+#: src/vehicle.c:1092
 msgid "Tricopter"
 msgstr ""
 
-#: src/vehicle.c:957
+#: src/vehicle.c:1094
 msgid "Dodecarotor"
 msgstr ""
 
-#: src/vehicle.c:959
+#: src/vehicle.c:1096
 msgid "Decarotor"
 msgstr ""
 
-#: src/vehicle.c:967
+#: src/vehicle.c:1104
 msgid "VTOL"
 msgstr ""
 
-#: src/vehicle.c:969
+#: src/vehicle.c:1106
 msgid "Vehicle"
 msgstr ""

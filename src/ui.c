@@ -449,9 +449,12 @@ static void draw_status(app_t *a, int *cursor_y, int *cursor_x) {
 	case MODE_CONFIRM: {
 		ui_rgb_fg(n, C_WARN);
 		ncplane_set_styles(n, NCSTYLE_BOLD);
-		char t[256];
-		/* TRANSLATORS: the answer keys stay y / n */
-		snprintf(t, sizeof t, _(" %s  [y/n]"), u->confirm_text);
+		char t[400];
+		if (u->confirm_kind == CONFIRM_RESET)
+			snprintf(t, sizeof t, " %s", u->confirm_text); /* the keys are in the text */
+		else
+			/* TRANSLATORS: the answer keys stay y / n */
+			snprintf(t, sizeof t, _(" %s  [y/n]"), u->confirm_text);
 		ui_put(n, y, 0, avail, t);
 		ncplane_set_styles(n, NCSTYLE_NONE);
 		break;
@@ -557,31 +560,32 @@ static void draw_help(app_t *a) {
 		const char *text;
 		bool tkey; /* key label is a word that needs translating */
 	} lines[] = {
-			{NULL,		  N_("Navigation"),												 false},
-			{"↑ ↓",		  N_("move"),													 false},
-			{"PgUp PgDn", N_("page"),													 false},
-			{"Home End",  N_("first / last"),											 false},
-			{N_("mouse"), N_("click, wheel, double click to edit"),						 true },
-			{NULL,		  N_("Editing"),												 false},
-			{"Enter  e",  N_("edit value (list / bitmask editor if known)"),			 false},
-			{"z  Z",	  N_("undo edit of this / all parameters"),						 false},
-			{"w",		  N_("write modified parameters to the vehicle"),				 false},
-			{"r",		  N_("refresh (re-download) all parameters"),					 false},
-			{"R",		  N_("reboot the flight controller, then re-download"),			 false},
-			{NULL,		  N_("View"),													 false},
-			{"/",		  N_("search name & description, Esc clears"),					 false},
-			{"g",		  N_("parameter groups (as in QGroundControl), type to filter"), false},
-			{"m",		  N_("show only parameters edited in this session"),			 false},
-			{"n",		  N_("show only parameters that differ from the default"),		 false},
-			{"f  Space",  N_("toggle favourite (favourites sort first)"),				 false},
-			{"v",		  N_("wrap rows (Mission Planner style)"),						 false},
-			{"d",		  N_("toggle the details pane"),								 false},
-			{"t",		  N_("descriptions: translation / original English"),			 false},
-			{NULL,		  N_("Files"),													 false},
-			{"s",		  N_("save parameters (Mission Planner .param)"),				 false},
-			{"l",		  N_("load parameters from file (become edits)"),				 false},
-			{"",		  "",															 false},
-			{"q  Ctrl-C", N_("quit"),													 false},
+			{NULL,		  N_("Navigation"),												   false},
+			{"↑ ↓",		  N_("move"),													   false},
+			{"PgUp PgDn", N_("page"),													   false},
+			{"Home End",  N_("first / last"),											   false},
+			{N_("mouse"), N_("click, wheel, double click to edit"),						   true },
+			{NULL,		  N_("Editing"),												   false},
+			{"Enter  e",  N_("edit value (list / bitmask editor if known)"),			   false},
+			{"z  Z",	  N_("undo edit of this / all parameters"),						   false},
+			{"w",		  N_("write modified parameters to the vehicle"),				   false},
+			{"r",		  N_("refresh (re-download) all parameters"),					   false},
+			{"R",		  N_("reboot the flight controller, then re-download"),			   false},
+			{"D",		  N_("reset the parameters to their defaults (asks how), reboot"), false},
+			{NULL,		  N_("View"),													   false},
+			{"/",		  N_("search name & description, Esc clears"),					   false},
+			{"g",		  N_("parameter groups (as in QGroundControl), type to filter"),   false},
+			{"m",		  N_("show only parameters edited in this session"),			   false},
+			{"n",		  N_("show only parameters that differ from the default"),		   false},
+			{"f  Space",  N_("toggle favourite (favourites sort first)"),				   false},
+			{"v",		  N_("wrap rows (Mission Planner style)"),						   false},
+			{"d",		  N_("toggle the details pane"),								   false},
+			{"t",		  N_("descriptions: translation / original English"),			   false},
+			{NULL,		  N_("Files"),													   false},
+			{"s",		  N_("save parameters (Mission Planner .param)"),				   false},
+			{"l",		  N_("load parameters from file (become edits)"),				   false},
+			{"",		  "",															   false},
+			{"q  Ctrl-C", N_("quit"),													   false},
 	};
 	enum { KEYW = 16 };
 	ui_t *u = &a->ui;
@@ -721,6 +725,17 @@ static void request_quit(app_t *a) {
 	} else {
 		a->quit = true;
 	}
+}
+
+static void request_reset(app_t *a) {
+	if (!app_can_reboot(a))
+		return;
+	/* TRANSLATORS: the answer keys stay y / f / k / n */
+	confirm(a, CONFIRM_RESET,
+			a->veh.fw == VFW_PX4 ? _("Reset to defaults and reboot?  y: parameters, airframe too  f: all, flight time too  "
+									 "k: keep airframe and calibration  n: no  (setup and calibration are lost: s saves them first)")
+								 : _("Reset to defaults and reboot?  y: parameters  f: all storage, missions too  n: no  "
+									 "(setup and calibration are lost: s saves them first)"));
 }
 
 static void request_reboot(app_t *a) {
@@ -917,6 +932,9 @@ static void normal_key(app_t *a, uint32_t k) {
 	case 'R':
 		request_reboot(a);
 		break;
+	case 'D':
+		request_reset(a);
+		break;
 	case 'z':
 		if (sel_param >= 0 && a->ps.v[sel_param].pending) {
 			app_clear_pending(a, sel_param);
@@ -1004,6 +1022,19 @@ static void prompt_key(app_t *a, uint32_t k) {
 static void confirm_key(app_t *a, uint32_t k) {
 	ui_t *u	   = &a->ui;
 	bool enter = k == NCKEY_ENTER || k == '\n' || k == '\r';
+	if (u->confirm_kind == CONFIRM_RESET) { /* only its own keys, never Enter */
+		bool px4 = a->veh.fw == VFW_PX4;
+		if (k == 'y' || k == 'Y')
+			app_reset(a, RESET_PARAMS);
+		else if (k == 'f' || k == 'F')
+			app_reset(a, RESET_FULL);
+		else if (px4 && (k == 'k' || k == 'K'))
+			app_reset(a, RESET_KEEP_AIRFRAME);
+		else if (!(k == 'n' || k == 'N' || k == NCKEY_ESC || k == 'q'))
+			return;
+		u->mode = MODE_NORMAL;
+		return;
+	}
 	/* a reboot only on an explicit y: R by mistake, then Enter for something
 	 * else, must not restart the flight controller */
 	bool yes = k == 'y' || k == 'Y' || (enter && u->confirm_kind != CONFIRM_REBOOT);
@@ -1025,6 +1056,8 @@ static void confirm_key(app_t *a, uint32_t k) {
 	}
 	case CONFIRM_REBOOT:
 		app_reboot(a);
+		break;
+	case CONFIRM_RESET: /* handled above */
 		break;
 	}
 }

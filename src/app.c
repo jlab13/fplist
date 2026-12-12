@@ -87,8 +87,13 @@ void app_write(app_t *a) {
 		app_msg(a, MSG_ERR, "%s", _("Not connected"));
 		return;
 	}
-	if (vehicle_rebooting(&a->veh)) {
+	if (vehicle_rebooting(&a->veh) || vehicle_resetting(&a->veh)) {
 		app_msg(a, MSG_WARN, "%s", _("Wait for the flight controller to restart"));
+		return;
+	}
+	double busy = vehicle_storage_busy(&a->veh, now_s());
+	if (busy > 0) {
+		app_msg(a, MSG_WARN, _("The flight controller is still rewriting its storage after the reset: wait %.0f s"), ceil(busy));
 		return;
 	}
 	int n = vehicle_write_pending(&a->veh);
@@ -105,7 +110,7 @@ void app_refresh(app_t *a) {
 		app_msg(a, MSG_WARN, "%s", _("Wait for the write to finish"));
 		return;
 	}
-	if (vehicle_rebooting(&a->veh)) {
+	if (vehicle_rebooting(&a->veh) || vehicle_resetting(&a->veh)) {
 		app_msg(a, MSG_WARN, "%s", _("Wait for the flight controller to restart"));
 		return;
 	}
@@ -128,11 +133,18 @@ bool app_can_reboot(app_t *a) {
 		app_msg(a, MSG_ERR, "%s", _("The vehicle is armed: disarm it before rebooting"));
 		return false;
 	}
-	if (vehicle_writes_in_flight(v)) {
+	if (vehicle_writes_in_flight(v) || vehicle_resetting(v)) {
 		app_msg(a, MSG_WARN, "%s", _("Wait for the write to finish"));
 		return false;
 	}
 	return true;
+}
+
+void app_reset(app_t *a, reset_mode_t mode) {
+	if (!app_can_reboot(a)) /* things may have changed while the question was open */
+		return;
+	app_clear_all_pending(a); /* edits of values that are about to go */
+	vehicle_reset(&a->veh, mode);
 }
 
 void app_reboot(app_t *a) {
@@ -673,6 +685,124 @@ static int save_report(app_t *a) {
 }
 
 /* ------------------------------------------------------------------------ */
+/* headless reset (--reset)                                                   */
+
+static bool reset_start(app_t *a) {
+	vehicle_t *v = &a->veh;
+	if (vehicle_armed(v)) {
+		fprintf(stderr, "%s\n", _("fpl: the vehicle is armed: not resetting"));
+		return false;
+	}
+	/* the values before, to say what the reset changed */
+	a->pre_n	  = a->ps.n;
+	a->pre_values = xrealloc(a->pre_values, (size_t)MAX(a->pre_n, 1) * sizeof *a->pre_values);
+	for (int i = 0; i < a->pre_n; i++)
+		a->pre_values[i] = a->ps.v[i].have_value ? a->ps.v[i].value : NAN;
+	a->reset_sent_at = now_s();
+	a->started		 = a->reset_sent_at; /* --timeout: again */
+	return vehicle_reset(v, a->opt.reset_mode);
+}
+
+/* 0: still at it, 1: reset, rebooted and downloaded again, -1: failed */
+static int reset_tick(app_t *a) {
+	vehicle_t *v = &a->veh;
+	if (a->reset_reported)
+		return 1;
+	if (v->rs_result < 0)
+		return -1;
+	if (vehicle_resetting(v) || v->rs_result == 0 || vehicle_rebooting(v))
+		return 0;
+	if (v->pdl_started <= a->reset_sent_at) /* the reboot was refused: said why */
+		return -1;
+	if (v->pdl != PDL_DONE && v->pdl != PDL_FAILED)
+		return 0;
+	if (v->pdl == PDL_FAILED) {
+		fprintf(stderr, "%s\n", _("fpl: the parameters were not downloaded after the reboot"));
+		return -1;
+	}
+	int changed = 0, added = 0;
+	for (int i = 0; i < a->ps.n; i++) {
+		const param_t *p = &a->ps.v[i];
+		if (!p->have_value)
+			continue;
+		if (i >= a->pre_n || isnan(a->pre_values[i]))
+			added++;
+		else if (!values_same(p, a->pre_values[i], p->value))
+			changed++;
+	}
+	app_msg(a, MSG_OK, ngettext("Reset: %d parameter changed, %d appeared", "Reset: %d parameters changed, %d appeared", changed), changed,
+			added);
+	a->reset_reported = true;
+	return 1;
+}
+
+/* --dump / --save, then --reset, then --load / --set. true: done, exit_code set. */
+static bool headless_tick(app_t *a, double now) {
+	switch (a->hstage) {
+	case H_PRE:
+		if (!dump_finished(a, now))
+			return false;
+		if (a->opt.dump) {
+			dump_params(a);
+			if (a->veh.pdl != PDL_DONE) { /* not a complete copy: no reset after it */
+				a->exit_code = 2;
+				return true;
+			}
+		} else if (a->opt.save_path[0]) {
+			a->exit_code = save_report(a);
+			if (a->exit_code)
+				return true;
+		}
+		if (a->opt.reset) {
+			a->hstage = H_RESET;
+			if (!reset_start(a)) {
+				a->exit_code = 4;
+				return true;
+			}
+			return false;
+		}
+		break;
+	case H_RESET: {
+		int r = reset_tick(a);
+		if (r == 0)
+			return false;
+		if (r < 0) {
+			a->exit_code = 4;
+			return true;
+		}
+		double busy = vehicle_storage_busy(&a->veh, now);
+		if (busy > 0 && a->opt.nsets) { /* the writes wait for the storage to settle */
+			if (!a->erase_wait_said) {
+				a->erase_wait_said = true;
+				app_msg(a, MSG_INFO, _("Waiting %.0f s for the flight controller to rewrite its storage after the reset..."), ceil(busy));
+			}
+			a->started = now; /* not a timeout */
+			return false;
+		}
+		break;
+	}
+	case H_SETS:
+		if (!a->rebooting && sets_finished(a, now) && sets_pass_done(a)) {
+			a->exit_code = sets_report(a);
+			return true;
+		}
+		if (a->rebooting && sets_reboot_tick(a)) {
+			a->exit_code = sets_report(a);
+			return true;
+		}
+		return false;
+	}
+	/* the download (and the reset) are done */
+	if (!a->opt.nsets) {
+		a->exit_code = 0;
+		return true;
+	}
+	a->hstage = H_SETS;
+	sets_start(a);
+	return false;
+}
+
+/* ------------------------------------------------------------------------ */
 /* main loop                                                                  */
 
 int app_run(app_t *a) {
@@ -692,7 +822,7 @@ int app_run(app_t *a) {
 	ps_init(&a->ps);
 	favs_load(&a->favs);
 	a->phase = PHASE_DETECT;
-	a->tui	 = !a->opt.dump && !a->opt.nsets && !a->opt.save_path[0];
+	a->tui	 = !a->opt.dump && !a->opt.nsets && !a->opt.save_path[0] && !a->opt.reset;
 
 	if (!a->tui) {
 		signal(SIGINT, on_signal);
@@ -760,35 +890,17 @@ int app_run(app_t *a) {
 		if (a->tui) {
 			ui_maybe_render(a, now);
 		} else {
-			if (a->opt.nsets) {
-				if (!a->sets_started && dump_finished(a, now))
-					sets_start(a);
-				if (a->sets_started && !a->rebooting && sets_finished(a, now) && sets_pass_done(a)) {
-					a->exit_code = sets_report(a);
-					break;
-				}
-				if (a->rebooting && sets_reboot_tick(a)) {
-					a->exit_code = sets_report(a);
-					break;
-				}
-			} else if (a->opt.save_path[0]) {
-				if (dump_finished(a, now)) {
-					a->exit_code = save_report(a);
-					break;
-				}
-			} else if (dump_finished(a, now)) {
-				dump_params(a);
-				a->exit_code = a->veh.pdl == PDL_DONE ? 0 : 2;
+			if (headless_tick(a, now))
 				break;
-			}
 			if (a->opt.dump_timeout > 0 && now - a->started > a->opt.dump_timeout) {
 				fprintf(stderr, _("fpl: timeout (%s)\n"),
 						a->phase == PHASE_DETECT ? _("no vehicle found")
+						: a->hstage == H_RESET	 ? _("parameter reset")
 						: a->sets_started		 ? _("parameter write")
 												 : _("parameter download"));
 				if (a->sets_started)
 					sets_report(a);
-				else if (a->phase == PHASE_VEHICLE && a->ps.n && !a->opt.nsets && !a->opt.save_path[0])
+				else if (a->hstage == H_PRE && a->opt.dump && a->phase == PHASE_VEHICLE && a->ps.n)
 					dump_params(a);
 				a->exit_code = 3;
 				break;
@@ -804,6 +916,7 @@ int app_run(app_t *a) {
 	detector_shutdown(&a->det);
 	meta_db_free(a->meta);
 	ps_free(&a->ps);
+	free(a->pre_values);
 	favs_free(&a->favs);
 	return a->exit_code;
 }
