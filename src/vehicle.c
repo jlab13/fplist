@@ -311,6 +311,25 @@ void vehicle_reboot(vehicle_t *v) {
 
 bool vehicle_rebooting(const vehicle_t *v) { return v->rb != RB_IDLE; }
 
+/* Still starting up: ArduPilot says BOOT while it registers parameters (a
+ * SpeedyBee F4 has 928 of its 1082 two seconds after the first heartbeat),
+ * ArduPlane CALIBRATING (the barometer; a Pixhawk 6C had 1018 of 1028). */
+static bool state_starting(uint8_t s) { return s == MAV_STATE_UNINIT || s == MAV_STATE_BOOT || s == MAV_STATE_CALIBRATING; }
+
+void vehicle_start(vehicle_t *v) {
+	if (!state_starting(v->system_status)) {
+		vehicle_request_params(v);
+		return;
+	}
+	v->rb		   = RB_SETTLE;
+	v->rb_at	   = now_s();
+	v->rb_ready_at = 0;
+	v->starting	   = true;
+	vmsg(v, MSG_INFO, "%s", _("The flight controller is starting up - waiting for it..."));
+}
+
+bool vehicle_starting(const vehicle_t *v) { return v->rb == RB_SETTLE && v->starting; }
+
 /* the vehicle went quiet or its link went away: it is restarting */
 static void reboot_went_down(vehicle_t *v) {
 	if (v->rb_went_down)
@@ -379,7 +398,8 @@ static void tick_reboot(vehicle_t *v, double now) {
 		if (v->rb_ready_at && now - v->rb_ready_at >= RB_SETTLE_TIME) {
 			/* values can differ now: parameters that only take effect, or
 			 * only appear, after a reboot */
-			v->rb = RB_IDLE;
+			v->rb		= RB_IDLE;
+			v->starting = false;
 			if (v->pdl != PDL_FTP && v->pdl != PDL_LISTING)
 				vehicle_request_params(v);
 		}
@@ -412,11 +432,8 @@ static void on_message(void *ctx, link_t *l, const mavlink_message_t *msg) {
 			v->mavlink1 = v1;
 			link_set_mavlink1(&v->link, v1);
 		}
-		v->hb_lost = false;
-		/* ArduPlane says CALIBRATING (the barometer) while it is still
-		 * registering parameters: a Pixhawk 6C had 1018 of its 1028 then */
-		bool started =
-				hb.system_status != MAV_STATE_BOOT && hb.system_status != MAV_STATE_UNINIT && hb.system_status != MAV_STATE_CALIBRATING;
+		v->hb_lost	 = false;
+		bool started = !state_starting(hb.system_status);
 		if (v->rb == RB_SETTLE && !v->rb_ready_at && started)
 			v->rb_ready_at = now_s();
 		if (v->rb == RB_DOWN && v->rb_went_down) {

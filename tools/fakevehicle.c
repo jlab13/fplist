@@ -20,12 +20,13 @@
  * What a reboot changes, like hardware turned on by a parameter:
  * --appear-on-boot N adds N parameters NEW_P0000... (float, 0.5) at the first
  * reboot; --reset-on-boot NAME gives NAME its first value back at each one.
+ * --starting S: MAV_STATE_BOOT for the first S seconds, as just powered on.
  *
  *   fakevehicle [--px4] [--udp HOST:PORT | --tcp PORT | --pty] [--params FILE]
  *               [--count N] [--loss PCT] [--rate N] [--sysid N] [--v1]
  *               [--no-ftp] [--armed] [--boot-time S]
  *               [--set-noreply N] [--outage-after K] [--outage S]
- *               [--appear-on-boot N] [--reset-on-boot NAME]
+ *               [--appear-on-boot N] [--reset-on-boot NAME] [--starting S]
  */
 #include <arpa/inet.h>
 #include <errno.h>
@@ -596,7 +597,7 @@ static void usage(void) {
 					"                   [--params FILE] [--count N] [--loss PCT] [--rate N]\n"
 					"                   [--sysid N] [--v1] [--no-ftp] [--armed] [--boot-time S]\n"
 					"                   [--set-noreply N] [--outage-after K] [--outage S]\n"
-					"                   [--appear-on-boot N] [--reset-on-boot NAME]\n");
+					"                   [--appear-on-boot N] [--reset-on-boot NAME] [--starting S]\n");
 }
 
 int main(int argc, char **argv) {
@@ -623,6 +624,7 @@ int main(int argc, char **argv) {
 			{"outage",		   required_argument, 0, 'D'},
 			{"appear-on-boot", required_argument, 0, 'W'},
 			{"reset-on-boot",  required_argument, 0, 'R'},
+			{"starting",	   required_argument, 0, 'S'},
 			{"help",		   no_argument,		  0, 'h'},
 			{0,				   0,				  0, 0	},
 	};
@@ -685,6 +687,9 @@ int main(int argc, char **argv) {
 			break;
 		case 'R':
 			reset_on_boot = optarg;
+			break;
+		case 'S':
+			starting_until = now_s() + atof(optarg);
 			break;
 		default:
 			usage();

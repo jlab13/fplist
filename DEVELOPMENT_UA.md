@@ -117,6 +117,7 @@ build/fakevehicle --outage-after 3 --outage 5  # 3-й PARAM_SET застосов
                                              # 5 с (TCP: з'єднання закрито, як USB; UDP: тиша, як радіомодем)
 build/fakevehicle --appear-on-boot 2         # перше перезавантаження додає NEW_P0000, NEW_P0001 (нове обладнання)
 build/fakevehicle --reset-on-boot BATT_CAPACITY  # перезавантаження повертає йому перше значення
+build/fakevehicle --starting 2               # MAV_STATE_BOOT перші 2 с, як щойно ввімкнений
 ```
 
 `tools/ci/smoke.sh [КАТАЛОГ_ЗБІРКИ]` завантажує з нього параметри через `fpl --dump`: через MAVFTP, через

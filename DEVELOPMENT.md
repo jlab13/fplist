@@ -119,6 +119,7 @@ build/fakevehicle --outage-after 3 --outage 5  # the 3rd PARAM_SET is applied, n
                                              # is gone for 5 s (TCP: closed, like USB; UDP: silent, like a radio)
 build/fakevehicle --appear-on-boot 2         # the first reboot adds NEW_P0000, NEW_P0001 (hardware turned on)
 build/fakevehicle --reset-on-boot BATT_CAPACITY  # a reboot sets it back to its first value
+build/fakevehicle --starting 2               # MAV_STATE_BOOT for 2 s, as just powered on
 ```
 
 `tools/ci/smoke.sh [BUILD_DIR]` downloads the parameters with `fpl --dump` from it over MAVFTP, over

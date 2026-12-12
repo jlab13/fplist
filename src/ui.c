@@ -299,7 +299,10 @@ static void draw_title(app_t *a) {
 		alive	= vehicle_alive(&a->veh, now_s());
 		ind		= alive ? _(" ● LINK ") : _(" ○ NO LINK ");
 		ind_rgb = alive ? 0xb9f6ca : 0xff8a80;
-		if (vehicle_rebooting(&a->veh)) {
+		if (vehicle_starting(&a->veh)) {
+			ind		= _(" ○ STARTING ");
+			ind_rgb = 0xffd180;
+		} else if (vehicle_rebooting(&a->veh)) {
 			ind		= _(" ○ REBOOTING ");
 			ind_rgb = 0xffd180;
 		}

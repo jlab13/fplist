@@ -290,6 +290,12 @@ frun reboot-armed 4 "ok=1" --reboot --set AHRS_RP_P=0.45
 check reboot-armed "armed: not rebooted" grep -q "armed: not rebooting" "$WORK/reboot-armed.err"
 fake_stop
 
+# found while it starts up (MAV_STATE_BOOT): the download waits for it to finish
+fake --starting 2
+frun starting 0 "" --save "$WORK/starting.param"
+check starting "waited for the start" grep -q "starting up" "$WORK/starting.err"
+fake_stop
+
 # the download does not complete: --load writes nothing, --save no file (exit 2)
 fake --no-ftp --loss 100
 n=$(sets_seen)

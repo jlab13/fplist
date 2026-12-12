@@ -160,7 +160,8 @@ A file is saved (`s` in the UI, `--save FILE` without it, `-` for stdout) in the
 otherwise by the extension, otherwise by the firmware: Mission Planner for ArduPilot, QGroundControl for PX4 (the
 default file name then ends in `.params`). Values are written so that they read back as the same float32.
 `--save` writes only a complete download: if some parameters never arrived, nothing is written and the exit code
-is 2 (1 when the file can't be written, 3 on a timeout).
+is 2 (1 when the file can't be written, 3 on a timeout). A flight controller that is still starting up (just
+powered on: ArduPilot registers its parameters then) is waited for before the download, also in the UI.
 fpl keeps only the autopilot's component, so a QGroundControl file saved by fpl is not a full backup of a vehicle
 with several components (a gimbal, a camera, CAN peripherals with their own parameters).
 

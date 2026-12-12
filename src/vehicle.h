@@ -86,6 +86,7 @@ typedef struct vehicle {
 	double last_param_set; /* when the last PARAM_SET was sent */
 	bool rb_warned;		   /* "has not come back" reported */
 	double rb_ready_at;	   /* RB_SETTLE: heartbeat out of MAV_STATE_BOOT, 0 not yet */
+	bool starting;		   /* RB_SETTLE of a vehicle found while it starts up, not rebooted */
 
 	char statustext[160];
 	uint8_t statustext_sev;
@@ -114,6 +115,10 @@ bool vehicle_armed(const vehicle_t *v);
  * it is connected, disarmed and not writing. */
 void vehicle_reboot(vehicle_t *v);
 bool vehicle_rebooting(const vehicle_t *v);
+/* The first download: when the vehicle has finished starting up (it was just
+ * powered on: ArduPilot still registers its parameters then). */
+void vehicle_start(vehicle_t *v);
+bool vehicle_starting(const vehicle_t *v);
 
 /* Parameter operations */
 void vehicle_request_params(vehicle_t *v);
