@@ -9,6 +9,7 @@
 #include "favs.h"
 #include "meta.h"
 #include "metafetch.h"
+#include "paramfile.h"
 #include "params.h"
 #include "ui.h"
 #include "util.h"
@@ -28,14 +29,22 @@ typedef struct app_opts {
 	bool no_ftp; /* never use MAVFTP for parameters */
 	bool dump;	 /* headless: print parameters and exit */
 	double dump_timeout;
-	/* headless: write these and report what the vehicle has */
+	/* headless: download and write a parameter file (--save) */
+	char save_path[1024];
+	pf_format_t save_format; /* PF_AUTO: by the extension, then the firmware */
+	/* headless: write these (--load FILE first, then --set) and report what
+	 * the vehicle has; --dry-run: only report what would change */
 	struct app_set {
 		char name[17];
 		double value;
-		int idx;		/* in ps, -1: no such parameter */
-		bool unchanged; /* the vehicle had that value already */
+		bool from_file;	   /* --load: other rules, see check_file_set() */
+		int sysid, compid; /* from a QGC file, -1: not given */
+		int idx;		   /* in ps, -1: no such parameter */
+		enum { SET_WRITE, SET_UNCHANGED, SET_UNKNOWN, SET_SKIPPED, SET_INVALID } status;
 	} *sets;
 	int nsets;
+	bool dry_run;
+	bool load; /* the sets include a file */
 } app_opts_t;
 
 typedef enum { PHASE_DETECT, PHASE_VEHICLE } app_phase_t;
@@ -60,7 +69,8 @@ typedef struct app {
 	bool tui;
 	bool quit;
 	int exit_code;
-	bool sets_started; /* --set: the writes are queued */
+	bool sets_started;	  /* --set: the writes are queued */
+	bool sets_incomplete; /* --load: the download was not complete, nothing written */
 
 	char msg[256];
 	int msg_level;
@@ -82,4 +92,7 @@ void app_reboot(app_t *a);
 void app_toggle_fav(app_t *a, int idx);
 void app_save_file(app_t *a, const char *path);
 void app_load_file(app_t *a, const char *path);
+/* --load: the file's parameters go before the --set ones (a --set of the same
+ * name wins, and the last of a name in the file). false: *err says why. */
+bool app_opts_add_file(app_opts_t *o, const char *path, char *err, size_t errlen);
 void app_default_filename(app_t *a, char *out, size_t n);

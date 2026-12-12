@@ -11,6 +11,9 @@
 # And writes with `fpl --set`: confirmed by the echo, refused, confirmed by reading back when the echo
 # is lost, and the link going away in the middle (TCP like USB, UDP like a radio), checking with a
 # --dump afterwards that the vehicle has what was reported.
+# And files with `fpl --save` / `--load`: the format by --format, the extension or the firmware, a saved file
+# loaded back (--dry-run) changes nothing (ArduPilot and PX4), a hand-made file with every kind of row,
+# --dry-run writes nothing, and the option conflicts.
 # Run by CI on every push; an ASan build (-DFPL_ASAN=ON) makes it a memory check too.
 set -euo pipefail
 
@@ -132,5 +135,160 @@ wrun write-gone udp 3 "timeout (parameter write)" "ok=1 unconfirmed=2" "--px4 --
 same ftp list
 same ftp ftp-loss
 same list list-loss
+
+# ---- --save / --load: one fake vehicle for several fpl runs ----
+
+fake_stop() {
+	[ -z "$FAKE_PID" ] || { kill "$FAKE_PID" 2>/dev/null || true; wait "$FAKE_PID" 2>/dev/null || true; }
+	FAKE_PID=
+}
+# fake <fakevehicle options...>: a new fake vehicle over TCP, $CONN to reach it
+fake() {
+	fake_stop
+	PORT=$((PORT + 1))
+	"$FAKE" --tcp "$PORT" --count "$COUNT" "$@" >"$WORK/fake.$PORT.log" 2>&1 &
+	FAKE_PID=$!
+	CONN=tcp:127.0.0.1:$PORT
+	sleep 0.3
+}
+
+# frun <name> <exit code> <results> <fpl options...>: fpl against $CONN, stdout to $WORK/<name>.out;
+# <results> as in wrun, "" for no report (--save, --dump)
+frun() {
+	local name=$1 erc=$2 results=$3
+	shift 3
+	local rc=0 got=""
+	"$FPL" --offline --timeout 30 "$@" "$CONN" >"$WORK/$name.out" 2>"$WORK/$name.err" || rc=$?
+	[ -z "$results" ] || got=$(tail -n +2 "$WORK/$name.out" | cut -f4 | sort | uniq -c |
+		awk '{ printf "%s%s=%s", (NR > 1 ? " " : ""), $2, $1 }')
+	if [ $rc -ne "$erc" ] || ! [[ $got =~ ^$results$ ]]; then
+		echo "FAIL $name: exit $rc (expected $erc), results '$got' (expected '$results'):" >&2
+		sed 's/^/    /' "$WORK/$name.err" >&2
+		FAILED=1
+		return 0
+	fi
+	echo "ok   $name: exit $rc${got:+, $got}"
+}
+
+# check <name> <what> <command...>: one more check, passes when the command does
+check() {
+	local name=$1 what=$2
+	shift 2
+	if "$@"; then
+		echo "ok   $name: $what"
+	else
+		echo "FAIL $name: $what" >&2
+		FAILED=1
+	fi
+}
+
+# is_mp / is_qgc <file>: all $COUNT parameters, in Mission Planner / QGroundControl format
+is_mp() {
+	head -1 "$1" | grep -q '^#NOTE: ' &&
+		awk -v n="$COUNT" '/^#/ { next } !/^[A-Z][A-Z0-9_]*,-?[0-9.e+-]+$/ { exit 1 } { k++ } END { exit k != n }' "$1"
+}
+is_qgc() {
+	head -1 "$1" | grep -q '^# Onboard parameters for Vehicle 1$' &&
+		awk -F'\t' -v n="$COUNT" '/^#/ { next } NF != 5 || $1 != 1 || $2 != 1 || $3 !~ /^[A-Z][A-Z0-9_]*$/ ||
+			$4 !~ /^-?[0-9.e+-]+$/ || $5 !~ /^[0-9]+$/ { exit 1 } { k++ } END { exit k != n }' "$1"
+}
+
+# values <dump name> <NAME=VALUE...>: the --dump has these values (compared as numbers)
+values() {
+	local f=$WORK/$1.out s
+	shift
+	for s in "$@"; do
+		awk -F'\t' -v n="${s%%=*}" -v v="${s#*=}" '$1 == n { f = 1; exit !($2 + 0 == v + 0) } END { exit !f }' "$f" ||
+			{ echo "    $s: $(awk -F'\t' -v n="${s%%=*}" '$1 == n { print $2 }' "$f")" >&2; return 1; }
+	done
+}
+
+# how many PARAM_SETs the current fake vehicle has seen
+sets_seen() { grep -c '^PARAM_SET' "$WORK/fake.$PORT.log" || true; }
+
+# save → load round trip and the format. 3.14159274 is a float that %.7g would round to another one.
+for fw in ardupilot px4; do
+	if [ $fw = px4 ]; then
+		fake --px4
+		P=MC_ROLL_P same="unchanged=$COUNT" noext=qgc other=mp
+	else
+		fake
+		P=AHRS_RP_P same="skipped=1 unchanged=$((COUNT - 1))" noext=mp other=qgc
+	fi
+	frun $fw-pi 0 "ok=1" --set $P=3.14159274
+	frun $fw-save-mp 0 "" --save "$WORK/$fw.param"
+	check $fw-save-mp ".param: MP ($(grep -m1 Saved "$WORK/$fw-save-mp.err" | sed 's/ to .*//'))" is_mp "$WORK/$fw.param"
+	frun $fw-save-qgc 0 "" --save "$WORK/$fw.params"
+	check $fw-save-qgc ".params: QGC" is_qgc "$WORK/$fw.params"
+	frun $fw-save-noext 0 "" --save "$WORK/$fw"
+	check $fw-save-noext "no extension: $noext" is_$noext "$WORK/$fw"
+	frun $fw-save-format 0 "" --format $other --save "$WORK/$fw.other.param"
+	check $fw-save-format "--format $other over .param" is_$other "$WORK/$fw.other.param"
+	frun $fw-save-stdout 0 "" --save -
+	check $fw-save-stdout "- to stdout: $noext" is_$noext "$WORK/$fw-save-stdout.out"
+	frun $fw-roundtrip-mp 0 "$same" --dry-run --load "$WORK/$fw.param"
+	frun $fw-roundtrip-qgc 0 "$same" --dry-run --load "$WORK/$fw.params"
+done
+
+# a hand-made file: changed, unchanged, not on the vehicle, invalid (fraction, out of range), skipped, a name
+# twice (the last wins) and a --set over the file
+fake
+cat >"$WORK/hand.param" <<'END'
+# hand-made
+AHRS_RP_P,0.5
+BATT_CAPACITY,3300
+FRAME_TYPE,1
+NO_SUCH_PARAM,1
+FRAME_CLASS,1.5
+SERIAL1_PROTOCOL,300
+FORMAT_VERSION,7
+SYS_NUM_RESETS,4
+TEST_P0001,9
+BATT_MONITOR,4
+BATT_MONITOR,5
+END
+frun load-invalid 4 "invalid=2 ok=3 skipped=2 unchanged=2 unknown=1" --load "$WORK/hand.param" --set TEST_P0001=11
+frun load-invalid-dump 0 "" --dump
+check load-invalid "written, the rest as it was" values load-invalid-dump \
+	AHRS_RP_P=0.5 BATT_MONITOR=5 TEST_P0001=11 FRAME_CLASS=1 SERIAL1_PROTOCOL=2 FORMAT_VERSION=120
+# QGC from stdin, nothing invalid: exit 0 although a parameter is not on the vehicle; another compid: skipped
+printf '# hand-made\n1\t1\tAHRS_RP_P\t0.75\t9\n1\t1\tBATT_CAPACITY\t3300\t6\n1\t1\tNO_SUCH_PARAM\t1\t6\n1\t2\tATC_RAT_RLL_P\t0.5\t9\n' \
+	>"$WORK/hand.params"
+frun load-unknown 0 "ok=1 skipped=1 unchanged=1 unknown=1" --load - <"$WORK/hand.params"
+frun load-unknown-dump 0 "" --dump
+check load-unknown "written, the other compid not" values load-unknown-dump AHRS_RP_P=0.75 ATC_RAT_RLL_P=0.135
+# --dry-run: nothing written
+n=$(sets_seen)
+printf 'AHRS_RP_P,0.9\nBATT_CAPACITY,3300\n' >"$WORK/dry.param"
+frun load-dry 0 "unchanged=1 would-change=2" --dry-run --load "$WORK/dry.param" --set ARMING_CHECK=0
+frun load-dry-dump 0 "" --dump
+check load-dry "the old values, no PARAM_SET" values load-dry-dump AHRS_RP_P=0.75 ARMING_CHECK=1
+check load-dry "the fake vehicle saw no PARAM_SET" [ "$(sets_seen)" = "$n" ]
+# a float32 out of range would be written as inf
+printf 'AHRS_GPS_GAIN,1e39\n' >"$WORK/big.param"
+frun load-float-range 4 "invalid=1" --load "$WORK/big.param"
+frun set-float-range 4 "invalid=1" --set AHRS_GPS_GAIN=-1e39
+fake_stop
+
+# the download does not complete: --load writes nothing, --save no file (exit 2)
+fake --no-ftp --loss 100
+n=$(sets_seen)
+frun load-incomplete 2 "" --load "$WORK/hand.param"
+check load-incomplete "the fake vehicle saw no PARAM_SET" [ "$(sets_seen)" = "$n" ]
+frun save-incomplete 2 "" --save "$WORK/incomplete.param"
+check save-incomplete "no file" [ ! -e "$WORK/incomplete.param" ]
+fake_stop
+
+# option conflicts: refused before connecting
+CONN=tcp:127.0.0.1:1
+frun conflict-dump-save 2 "" --dump --save "$WORK/x.param"
+frun conflict-dump-load 2 "" --dump --load "$WORK/hand.param"
+frun conflict-save-set 2 "" --save "$WORK/x.param" --set AHRS_RP_P=1
+frun conflict-format-load 2 "" --format qgc --load "$WORK/hand.params"
+frun conflict-format-bad 2 "" --format xml --save "$WORK/x.param"
+frun conflict-dry-run 2 "" --dry-run --dump
+frun conflict-load-twice 2 "" --load "$WORK/hand.param" --load "$WORK/dry.param"
+frun load-missing 1 "" --load "$WORK/no-such-file.param"
+check conflicts "nothing saved" [ ! -e "$WORK/x.param" ]
 
 [ $FAILED -eq 0 ] && echo "smoke: all passed" || { echo "smoke: FAILED" >&2; exit 1; }

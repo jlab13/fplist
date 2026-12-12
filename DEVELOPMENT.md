@@ -123,8 +123,11 @@ build/fakevehicle --outage-after 3 --outage 5  # the 3rd PARAM_SET is applied, n
 `PARAM_REQUEST_LIST`, with 30% packet loss and as PX4, and checks that every path gives the same values.
 Then it writes with `fpl --set`: confirmed by the echo, refused, with every echo lost, with the link going away
 in the middle over TCP and over UDP (PX4), and with a vehicle that never comes back; after each write a
-`--dump` from the same fake vehicle checks that it has what was reported as written
-(CI runs it on an ASan build).
+`--dump` from the same fake vehicle checks that it has what was reported as written.
+Finally files: `--save` picks the format by `--format`, the extension or the firmware, a file just saved
+loads back with `--load --dry-run` as all unchanged (Mission Planner and QGroundControl, ArduPilot and PX4),
+a hand-made file gives every kind of result (changed, unknown, invalid, skipped, a `--set` over the file),
+`--dry-run` writes nothing, and conflicting options exit with 2 (CI runs it on an ASan build).
 
 PX4 SITL ([quickstart](https://docs.px4.io/main/en/simulation/px4_simulation_quickstart)): on Linux
 `docker run --rm -it --network host px4io/px4-sitl:latest`, on macOS (Docker Desktop, OrbStack) the same
@@ -136,6 +139,11 @@ nothing lost, every echo lost, the link gone for 6 s after the 4th of 12 PARAM_S
 After each write a `--dump` straight from PX4 checks what it has. It takes about a minute and needs UDP 14550
 and 14650 free; CI does not run it. What PX4 does that the fake vehicle does not: a PARAM_SET that changes a
 value is answered with two PARAM_VALUEs, ~20 ms apart, and a repeated one with an echo as well.
+Then, straight to PX4, it saves the parameters with `--save` in both formats (`.params` QGC, `.param` Mission
+Planner), checks the headers, the component id and the types, and that `--load --dry-run` of each finds every
+value `unchanged` (an exact float32 / int32 round trip). It loads an edited copy (two floats, an int32 and an
+int32 above 2^24) and a file with another component's line and a fraction for an int32 (`skipped`, `invalid`,
+exit 4), checks PX4 with `--dump` and restores the saved file.
 
 The screenshots of the README: `tools/screenshots/shoot.py [BUILD_DIR]` (with [uv](https://docs.astral.sh/uv/)).
 fakevehicle serves `tools/screenshots/copter.params` (an ArduCopter 4.7.3), fpl runs in a virtual terminal

@@ -155,56 +155,166 @@ void app_default_filename(app_t *a, char *out, size_t n) {
 	struct tm tm;
 	localtime_r(&t, &tm);
 	strftime(ts, sizeof ts, "%Y%m%d-%H%M%S", &tm);
-	const char *fw = a->phase == PHASE_VEHICLE ? vehicle_fw_name(&a->veh) : "vehicle";
-	const char *ty = a->phase == PHASE_VEHICLE ? vehicle_type_name(a->veh.mav_type) : "";
+	bool veh	   = a->phase == PHASE_VEHICLE;
+	const char *fw = veh ? vehicle_fw_name(&a->veh) : "vehicle";
+	const char *ty = veh ? vehicle_type_name(a->veh.mav_type) : "";
 	char name[128];
-	snprintf(name, sizeof name, "%s-%s-%s.param", fw, ty, ts);
+	/* the extension says the format: QGC for PX4, Mission Planner otherwise */
+	snprintf(name, sizeof name, "%s-%s-%s.%s", fw, ty, ts, veh && a->veh.fw == VFW_PX4 ? "params" : "param");
 	for (char *c = name; *c; c++)
 		if (*c == ' ')
 			*c = '_';
 	snprintf(out, n, "%s", name);
 }
 
-void app_save_file(app_t *a, const char *path_in) {
-	char path[1024], err[512], header[256];
-	path_expand_home(path_in, path, sizeof path);
+/* --format, else the extension, else the firmware: QGroundControl for PX4,
+ * Mission Planner for ArduPilot (and the rest). */
+static pf_format_t save_format(app_t *a, const char *path, pf_format_t forced) {
+	if (forced != PF_AUTO)
+		return forced;
+	pf_format_t f = pf_format_from_path(path);
+	if (f != PF_AUTO)
+		return f;
+	return a->phase == PHASE_VEHICLE && a->veh.fw == VFW_PX4 ? PF_QGC : PF_MP;
+}
+
+/* Returns how many parameters were written, -1 on error (err). */
+static int save_params(app_t *a, const char *path, pf_format_t fmt, char *err, size_t errlen) {
+	bool veh	 = a->phase == PHASE_VEHICLE;
 	char ver[64] = "?";
-	if (a->phase == PHASE_VEHICLE)
+	if (veh)
 		vehicle_version_string(&a->veh, ver, sizeof ver);
 	time_t t = time(NULL);
-	char ts[64];
+	char ts[64], note[256], saved[128];
 	strftime(ts, sizeof ts, "%Y-%m-%d %H:%M:%S", localtime(&t));
-	snprintf(header, sizeof header, "%s, %s %s %s, saved by fpl", ts, vehicle_fw_name(&a->veh), vehicle_type_name(a->veh.mav_type), ver);
-	if (paramfile_save(&a->ps, path, header, err, sizeof err))
-		app_msg(a, MSG_OK, ngettext("Saved %d parameter to %s", "Saved %d parameters to %s", a->ps.n), a->ps.n, path);
+	const char *fw = veh ? vehicle_fw_name(&a->veh) : "?";
+	const char *ty = veh ? vehicle_type_name(a->veh.mav_type) : "?";
+	snprintf(note, sizeof note, "%s, %s %s %s, saved by fpl", ts, fw, ty, ver);
+	snprintf(saved, sizeof saved, "Saved by fpl %s, %s", FPL_VERSION, ts);
+	pf_meta_t m = {
+			.note	 = note,
+			.sysid	 = veh ? a->veh.sysid : 1,
+			.compid	 = veh ? a->veh.compid : 1,
+			.stack	 = fw,
+			.vehicle = ty,
+			.version = ver,
+			.saved	 = saved,
+	};
+	return paramfile_save(&a->ps, path, save_format(a, path, fmt), &m, err, errlen);
+}
+
+void app_save_file(app_t *a, const char *path_in) {
+	char path[1024], err[512];
+	/* "-" is stdin / stdout for --load / --save only: here it is a file */
+	path_expand_home(strcmp(path_in, "-") == 0 ? "./-" : path_in, path, sizeof path);
+	int n = save_params(a, path, PF_AUTO, err, sizeof err);
+	if (n >= 0)
+		app_msg(a, MSG_OK, ngettext("Saved %d parameter to %s", "Saved %d parameters to %s", n), n, path);
 	else
 		app_msg(a, MSG_ERR, _("Save failed: %s"), err);
 }
 
+/* A parameter from a file, before it is compared with the vehicle's value:
+ * SET_WRITE (it can be), SET_UNKNOWN (not on the vehicle), SET_SKIPPED
+ * (counters and calibration, read-only, another component of a QGC file) or
+ * SET_INVALID (a fraction or out of range for an integer). *idx: in ps, -1
+ * when not on the vehicle. */
+static int check_file_set(app_t *a, const char *name, int compid, double v, int *idx) {
+	*idx = ps_find(&a->ps, name);
+	if (*idx >= 0 && !a->ps.v[*idx].have_value)
+		*idx = -1;
+	if (paramfile_skipped_name(name) || (compid >= 0 && a->phase == PHASE_VEHICLE && compid != a->veh.compid))
+		return SET_SKIPPED;
+	if (*idx < 0)
+		return SET_UNKNOWN;
+	const param_t *p = &a->ps.v[*idx];
+	if (p->meta && p->meta->readonly)
+		return SET_SKIPPED;
+	double lo, hi;
+	param_type_limits(p->type, &lo, &hi);
+	if (v < lo || v > hi || (param_type_is_int(p->type) && v != rint(v)))
+		return SET_INVALID;
+	return SET_WRITE;
+}
+
 void app_load_file(app_t *a, const char *path_in) {
 	char path[1024], err[512];
-	path_expand_home(path_in, path, sizeof path);
-	int n;
-	pf_entry_t *e = paramfile_load(path, &n, err, sizeof err);
+	/* "-" is stdin / stdout for --load / --save only: here it is a file */
+	path_expand_home(strcmp(path_in, "-") == 0 ? "./-" : path_in, path, sizeof path);
+	int n, bad;
+	pf_entry_t *e = paramfile_load(path, &n, &bad, err, sizeof err);
 	if (!e) {
 		app_msg(a, MSG_ERR, _("Load failed: %s"), err);
 		return;
 	}
-	int changed = 0, same = 0, unknown = 0;
+	int changed = 0, same = 0, unknown = 0, skipped = 0, invalid = 0;
 	for (int i = 0; i < n; i++) {
-		int idx = ps_find(&a->ps, e[i].name);
-		if (idx < 0 || !a->ps.v[idx].have_value) {
+		int idx;
+		switch (check_file_set(a, e[i].name, e[i].compid, e[i].value, &idx)) {
+		case SET_UNKNOWN:
 			unknown++;
-			continue;
+			break;
+		case SET_SKIPPED:
+			skipped++;
+			break;
+		case SET_INVALID:
+			invalid++;
+			break;
+		default:
+			if (app_set_pending(a, idx, e[i].value))
+				changed++;
+			else
+				same++;
 		}
-		if (app_set_pending(a, idx, e[i].value))
-			changed++;
-		else
-			same++;
 	}
 	free(e);
-	app_msg(a, changed ? MSG_OK : MSG_INFO, _("Loaded %s: %d changed, %d same, %d not on vehicle%s"), path, changed, same, unknown,
+	char more[128] = "";
+	size_t l	   = 0;
+	if (skipped)
+		l = sappendf(more, sizeof more, l, _(", %d skipped"), skipped);
+	if (invalid)
+		l = sappendf(more, sizeof more, l, _(", %d invalid"), invalid);
+	app_msg(a,
+			invalid	  ? MSG_WARN
+			: changed ? MSG_OK
+					  : MSG_INFO,
+			_("Loaded %s: %d changed, %d same, %d not on vehicle%s%s"), path, changed, same, unknown, more,
 			changed ? _(" - press w to write") : "");
+}
+
+bool app_opts_add_file(app_opts_t *o, const char *path, char *err, size_t errlen) {
+	int n, bad;
+	pf_entry_t *e = paramfile_load(path, &n, &bad, err, errlen);
+	if (!e)
+		return false;
+	struct app_set *v = xmalloc((size_t)(n + o->nsets) * sizeof *v);
+	int k			  = 0;
+	for (int i = 0; i < n; i++) {
+		bool later = false; /* the last of a name wins, and a --set over all */
+		for (int j = i + 1; j < n && !later; j++)
+			later = strcmp(e[i].name, e[j].name) == 0;
+		for (int j = 0; j < o->nsets && !later; j++)
+			later = strcmp(e[i].name, o->sets[j].name) == 0;
+		if (later)
+			continue;
+		struct app_set *s = &v[k++];
+		memset(s, 0, sizeof *s);
+		xstrlcpy(s->name, e[i].name, sizeof s->name);
+		s->value	 = e[i].value;
+		s->from_file = true;
+		s->sysid	 = e[i].sysid;
+		s->compid	 = e[i].compid;
+	}
+	if (o->nsets)
+		memcpy(v + k, o->sets, (size_t)o->nsets * sizeof *v);
+	free(o->sets);
+	free(e);
+	o->sets	 = v;
+	o->nsets = k + o->nsets;
+	o->load	 = true;
+	if (bad)
+		fprintf(stderr, ngettext("fpl: %s: %d line is not a parameter\n", "fpl: %s: %d lines are not parameters\n", bad), path, bad);
+	return true;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -309,18 +419,46 @@ static bool dump_finished(app_t *a, double now) {
 /* headless write (--set)                                                     */
 
 static void sets_start(app_t *a) {
-	int n = 0;
+	int n = 0, other = -1;
+	if (a->opt.load && a->veh.pdl != PDL_DONE) {
+		/* a parameter that did not come would be "not on the vehicle": a file
+		 * is loaded into a complete set only */
+		a->sets_started = a->sets_incomplete = true;
+		return;
+	}
 	for (int k = 0; k < a->opt.nsets; k++) {
 		struct app_set *s = &a->opt.sets[k];
-		s->idx			  = ps_find(&a->ps, s->name);
-		if (s->idx < 0 || !a->ps.v[s->idx].have_value) {
+		if (s->from_file) {
+			if (s->sysid >= 0 && s->sysid != a->veh.sysid)
+				other = s->sysid;
+			s->status = check_file_set(a, s->name, s->compid, s->value, &s->idx);
+		} else {
+			s->idx	  = ps_find(&a->ps, s->name);
+			s->status = s->idx >= 0 && a->ps.v[s->idx].have_value ? SET_WRITE : SET_UNKNOWN;
+			if (s->status == SET_WRITE) { /* --set: a float out of range would be inf */
+				double lo, hi;
+				param_type_limits(a->ps.v[s->idx].type, &lo, &hi);
+				if (s->value < lo || s->value > hi)
+					s->status = SET_INVALID;
+			}
+		}
+		if (s->status == SET_UNKNOWN) {
 			s->idx = -1;
-			fprintf(stderr, _("fpl: the vehicle has no parameter %s\n"), s->name);
+			if (!s->from_file)
+				fprintf(stderr, _("fpl: the vehicle has no parameter %s\n"), s->name);
 			continue;
 		}
-		s->unchanged = !app_set_pending(a, s->idx, s->value);
-		n += !s->unchanged;
+		if (s->status != SET_WRITE)
+			continue;
+		if (!app_set_pending(a, s->idx, s->value))
+			s->status = SET_UNCHANGED;
+		else if (a->opt.dry_run)
+			app_clear_pending(a, s->idx);
+		else
+			n++;
 	}
+	if (other >= 0)
+		fprintf(stderr, _("fpl: the file is for system id %d, the vehicle is system id %u\n"), other, a->veh.sysid);
 	a->sets_started = true;
 	if (n && vehicle_write_pending(&a->veh))
 		app_msg(a, MSG_INFO, ngettext("Writing %d parameter...", "Writing %d parameters...", n), n);
@@ -329,10 +467,12 @@ static void sets_start(app_t *a) {
 /* Every write has an outcome; one not confirmed waits while the vehicle is
  * silent: it is read back when the vehicle is heard again. */
 static bool sets_finished(app_t *a, double now) {
+	if (a->sets_incomplete)
+		return true;
 	bool alive = vehicle_alive(&a->veh, now);
 	for (int k = 0; k < a->opt.nsets; k++) {
 		const struct app_set *s = &a->opt.sets[k];
-		if (s->idx < 0)
+		if (s->status != SET_WRITE || a->opt.dry_run)
 			continue;
 		const param_t *p = &a->ps.v[s->idx];
 		if (PW_BUSY(p->wstate) || (p->wstate == PW_UNCONFIRMED && !alive))
@@ -343,15 +483,27 @@ static bool sets_finished(app_t *a, double now) {
 
 /* TSV: Command, the value asked for, the vehicle's value ("?" if not known),
  * and the outcome: ok, ok-readback, unchanged, failed, unconfirmed, not-sent,
- * unknown. Exit code: 0 all confirmed, 2 no such parameter, 4 otherwise. */
+ * unknown; from a file also skipped and invalid; --dry-run: would-change.
+ * Exit code: 0 all confirmed, 2 no such parameter (--set; not on the vehicle
+ * is normal for a file), 4 otherwise. */
 static int sets_report(app_t *a) {
-	int rc = 0;
+	if (a->sets_incomplete) {
+		fprintf(stderr, "%s\n", _("fpl: not all parameters were downloaded; nothing written"));
+		return 2;
+	}
+	int rc = 0, unknown = 0;
 	printf("Command\tValue\tVehicle\tResult\n");
 	for (int k = 0; k < a->opt.nsets; k++) {
 		const struct app_set *s = &a->opt.sets[k];
 		if (s->idx < 0) {
-			printf("%s\t%.9g\t?\tunknown\n", s->name, s->value);
-			rc = MAX(rc, 2);
+			char want[48];
+			fmt_number_exact(s->value, s->value == rint(s->value) && fabs(s->value) < 1e15, want, sizeof want);
+			printf("%s\t%s\t?\t%s\n", s->name, want, s->status == SET_SKIPPED ? "skipped" : "unknown");
+			if (s->status == SET_UNKNOWN) {
+				unknown += s->from_file;
+				if (!s->from_file)
+					rc = MAX(rc, 2);
+			}
 			continue;
 		}
 		const param_t *p = &a->ps.v[s->idx];
@@ -359,8 +511,14 @@ static int sets_report(app_t *a) {
 		param_format(p, s->value, want, sizeof want);
 		param_format(p, p->value, have, sizeof have);
 		const char *res;
-		if (s->unchanged)
+		if (s->status == SET_SKIPPED)
+			res = "skipped";
+		else if (s->status == SET_INVALID)
+			res = "invalid";
+		else if (s->status == SET_UNCHANGED)
 			res = "unchanged";
+		else if (a->opt.dry_run)
+			res = "would-change";
 		else if (p->wstate == PW_FAILED)
 			res = "failed";
 		else if (p->wstate == PW_NONE && !p->pending)
@@ -369,13 +527,43 @@ static int sets_report(app_t *a) {
 			res = "unconfirmed";
 		else /* queued (timeout) */
 			res = "not-sent";
+		if (s->status == SET_INVALID) /* as written in the file */
+			fmt_number_exact(s->value, false, want, sizeof want);
 		bool known = strcmp(res, "unconfirmed") != 0; /* the table has the value from before */
 		printf("%s\t%s\t%s\t%s\n", p->name, want, known ? have : "?", res);
-		if (strncmp(res, "ok", 2) != 0 && strcmp(res, "unchanged") != 0)
+		if (strcmp(res, "invalid") == 0 || strcmp(res, "failed") == 0 || strcmp(res, "unconfirmed") == 0 || strcmp(res, "not-sent") == 0)
 			rc = MAX(rc, 4);
 	}
 	fflush(stdout);
+	if (unknown && !a->opt.dry_run)
+		fprintf(stderr,
+				ngettext("fpl: %d parameter from the file is not on the vehicle; if the file turns on hardware or features, "
+						 "reboot the flight controller and load the file again\n",
+						"fpl: %d parameters from the file are not on the vehicle; if the file turns on hardware or features, "
+						"reboot the flight controller and load the file again\n",
+						unknown),
+				unknown);
 	return rc;
+}
+
+/* --save: only a complete download is written, a backup with parameters
+ * missing would restore them silently as they are. */
+static int save_report(app_t *a) {
+	char err[512];
+	if (a->veh.pdl != PDL_DONE) {
+		fprintf(stderr, _("fpl: not all parameters were downloaded; %s not written\n"), a->opt.save_path);
+		return 2;
+	}
+	int n = save_params(a, a->opt.save_path, a->opt.save_format, err, sizeof err);
+	if (n < 0) {
+		fprintf(stderr, _("fpl: save failed: %s\n"), err);
+		return 1;
+	}
+	if (strcmp(a->opt.save_path, "-") != 0) {
+		fprintf(stderr, ngettext("Saved %d parameter to %s", "Saved %d parameters to %s", n), n, a->opt.save_path);
+		fputc('\n', stderr);
+	}
+	return 0;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -398,7 +586,7 @@ int app_run(app_t *a) {
 	ps_init(&a->ps);
 	favs_load(&a->favs);
 	a->phase = PHASE_DETECT;
-	a->tui	 = !a->opt.dump && !a->opt.nsets;
+	a->tui	 = !a->opt.dump && !a->opt.nsets && !a->opt.save_path[0];
 
 	if (!a->tui) {
 		signal(SIGINT, on_signal);
@@ -473,6 +661,11 @@ int app_run(app_t *a) {
 					a->exit_code = sets_report(a);
 					break;
 				}
+			} else if (a->opt.save_path[0]) {
+				if (dump_finished(a, now)) {
+					a->exit_code = save_report(a);
+					break;
+				}
 			} else if (dump_finished(a, now)) {
 				dump_params(a);
 				a->exit_code = a->veh.pdl == PDL_DONE ? 0 : 2;
@@ -485,7 +678,7 @@ int app_run(app_t *a) {
 												 : _("parameter download"));
 				if (a->sets_started)
 					sets_report(a);
-				else if (a->phase == PHASE_VEHICLE && a->ps.n && !a->opt.nsets)
+				else if (a->phase == PHASE_VEHICLE && a->ps.n && !a->opt.nsets && !a->opt.save_path[0])
 					dump_params(a);
 				a->exit_code = 3;
 				break;

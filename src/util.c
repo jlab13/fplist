@@ -353,6 +353,26 @@ void fmt_number(double v, bool integer, char *out, size_t n) {
 		snprintf(out, n, "0");
 }
 
+void fmt_number_exact(double v, bool integer, char *out, size_t n) {
+	if (integer || isnan(v) || isinf(v)) {
+		fmt_number(v, integer, out, n);
+		return;
+	}
+	float f = (float)v;
+	int p	= 1;
+	for (; p <= 9; p++) {
+		snprintf(out, n, "%.*g", p, (double)f);
+		if (strtof(out, NULL) == f)
+			break;
+	}
+	/* the same digits without an exponent: 1000, not 1e+03 */
+	const char *e = strchr(out, 'e');
+	if (e && fabsf(f) >= 1e-5f && fabsf(f) < 1e15f)
+		snprintf(out, n, "%.*f", MAX(0, MIN(p, 9) - 1 - atoi(e + 1)), (double)f);
+	if (strcmp(out, "-0") == 0)
+		snprintf(out, n, "0");
+}
+
 static FILE *g_log;
 
 bool log_open(const char *path) {

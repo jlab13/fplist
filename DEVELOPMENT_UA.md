@@ -121,7 +121,11 @@ build/fakevehicle --outage-after 3 --outage 5  # 3-й PARAM_SET застосов
 `PARAM_REQUEST_LIST`, з 30% втрат пакетів і як PX4, і перевіряє, що всі шляхи дають ті самі значення.
 Потім записує через `fpl --set`: з підтвердженням луною, з відмовою, з утраченою луною, з обривом зв'язку
 посередині через TCP і через UDP (PX4) та з апаратом, що не повертається; після кожного запису `--dump` з того
-самого апарата перевіряє, що в ньому є те, що оголошено записаним (CI запускає його на ASan-збірці).
+самого апарата перевіряє, що в ньому є те, що оголошено записаним. Нарешті файли: `--save` вибирає формат за
+`--format`, розширенням або прошивкою, щойно збережений файл через `--load --dry-run` дає лише unchanged
+(Mission Planner і QGroundControl, ArduPilot і PX4), саморобний файл дає всі види результатів (змінені,
+unknown, invalid, skipped, `--set` поверх файлу), `--dry-run` нічого не записує, а несумісні опції завершуються
+з кодом 2 (CI запускає його на ASan-збірці).
 
 PX4 SITL ([quickstart](https://docs.px4.io/main/en/simulation/px4_simulation_quickstart)): на Linux
 `docker run --rm -it --network host px4io/px4-sitl:latest`, на macOS (Docker Desktop, OrbStack) те саме без
@@ -133,6 +137,11 @@ PX4 SITL ([quickstart](https://docs.px4.io/main/en/simulation/px4_simulation_qui
 запису `--dump` напряму з PX4 перевіряє, що в ньому. Триває близько хвилини, потрібні вільні UDP 14550 і
 14650; CI його не запускає. Чого fakevehicle не вміє, а PX4 робить: на PARAM_SET, що змінює значення, він
 відповідає двома PARAM_VALUE з інтервалом ~20 мс, а на повторний — теж луною.
+Далі, напряму до PX4, він зберігає параметри через `--save` в обох форматах (`.params` — QGC, `.param` —
+Mission Planner), перевіряє заголовки, component id і типи, а також що `--load --dry-run` кожного файлу дає
+всі значення `unchanged` (точний round trip float32 / int32). Потім завантажує змінену копію (два float, int32 і
+int32 понад 2^24) та файл із рядком іншого компонента й дробом для int32 (`skipped`, `invalid`, код 4),
+перевіряє PX4 через `--dump` і відновлює збережений файл.
 
 Скріншоти README: `tools/screenshots/shoot.py [BUILD_DIR]` (через [uv](https://docs.astral.sh/uv/)).
 fakevehicle віддає `tools/screenshots/copter.params` (ArduCopter 4.7.3), fpl працює у віртуальному терміналі

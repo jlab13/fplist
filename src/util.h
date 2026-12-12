@@ -70,6 +70,9 @@ size_t sappendf(char *buf, size_t cap, size_t len, const char *fmt, ...) PRINTF_
 
 /* Format a double compactly without exponent where reasonable. */
 void fmt_number(double v, bool integer, char *out, size_t n);
+/* For parameter files: the shortest text that reads back as the same float32
+ * (up to 9 significant digits), "-0" as "0". */
+void fmt_number_exact(double v, bool integer, char *out, size_t n);
 
 /* Debug log (no-op unless log_open() succeeded). */
 bool log_open(const char *path);

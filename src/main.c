@@ -43,9 +43,20 @@ static void usage(FILE *f) {
 			"      --meta-lang LANG  PX4 metadata translation, e.g. uk_UA; en = none\n"
 			"                        (default: from LANGUAGE / LC_MESSAGES)\n"
 			"  -d, --dump            no UI: download parameters, print TSV to stdout, exit\n"
-			"      --set NAME=VALUE  no UI: write a parameter (can be repeated), print TSV\n"
-			"                        of what the vehicle confirmed, exit (0: all confirmed)\n"
-			"  -t, --timeout SEC     with --dump, --set: give up after SEC seconds (default 90)\n"
+			"      --save FILE       no UI: download parameters, write them to FILE (- for\n"
+			"                        stdout), exit\n"
+			"      --format mp|qgc   with --save: Mission Planner or QGroundControl format\n"
+			"                        (default: .param mp, .params qgc, otherwise mp for\n"
+			"                        ArduPilot and qgc for PX4; Mission Planner does not\n"
+			"                        read qgc)\n"
+			"      --load FILE       no UI: write the parameters of FILE (either format,\n"
+			"                        - for stdin), print TSV of what the vehicle confirmed\n"
+			"      --set NAME=VALUE  no UI: write a parameter (can be repeated, wins over\n"
+			"                        --load), print TSV of what the vehicle confirmed, exit\n"
+			"                        (0: all confirmed)\n"
+			"      --dry-run         with --load, --set: only print what would change\n"
+			"  -t, --timeout SEC     with --dump, --save, --load, --set: give up after SEC\n"
+			"                        seconds (default 90)\n"
 			"  -l, --list            list serial ports and how they are classified\n"
 			"      --log FILE        write a debug log\n"
 			"  -V, --version         print version\n"
@@ -100,7 +111,23 @@ int main(int argc, char **argv) {
 	o->dump_timeout				= 90;
 	snprintf(o->meta_lang, sizeof o->meta_lang, "auto");
 
-	enum { O_GCS = 1000, O_NOSER, O_NOUDP, O_NOTCP, O_UDPP, O_TCPP, O_OFFLINE, O_LOG, O_MLANG, O_NOFTP, O_SET };
+	enum {
+		O_GCS = 1000,
+		O_NOSER,
+		O_NOUDP,
+		O_NOTCP,
+		O_UDPP,
+		O_TCPP,
+		O_OFFLINE,
+		O_LOG,
+		O_MLANG,
+		O_NOFTP,
+		O_SET,
+		O_SAVE,
+		O_LOAD,
+		O_FORMAT,
+		O_DRY
+	};
 	static const struct option lo[] = {
 			{"baud",	  required_argument, 0, 'b'		 },
 			{"sysid",	  required_argument, 0, 's'		 },
@@ -116,6 +143,10 @@ int main(int argc, char **argv) {
 			{"no-ftp",	  no_argument,		 0, O_NOFTP	 },
 			{"dump",	  no_argument,		 0, 'd'		 },
 			{"set",		  required_argument, 0, O_SET	 },
+			{"save",	  required_argument, 0, O_SAVE	 },
+			{"load",	  required_argument, 0, O_LOAD	 },
+			{"format",	  required_argument, 0, O_FORMAT },
+			{"dry-run",	  no_argument,		 0, O_DRY	 },
 			{"timeout",	  required_argument, 0, 't'		 },
 			{"list",	  no_argument,		 0, 'l'		 },
 			{"log",		  required_argument, 0, O_LOG	 },
@@ -124,7 +155,7 @@ int main(int argc, char **argv) {
 			{0,			  0,				 0, 0		 },
 	};
 	int c;
-	const char *log_path = NULL;
+	const char *log_path = NULL, *load_path = NULL;
 	while ((c = getopt_long(argc, argv, "b:s:m:dt:lVh", lo, NULL)) != -1) {
 		switch (c) {
 		case 'b':
@@ -180,8 +211,39 @@ int main(int argc, char **argv) {
 			memset(st, 0, sizeof *st);
 			memcpy(st->name, optarg, (size_t)(eq - optarg));
 			st->value = val;
+			st->sysid = st->compid = -1;
 			break;
 		}
+		case O_SAVE:
+			if (!*optarg) {
+				fprintf(stderr, _("fpl: invalid %s '%s'\n"), "--save FILE", optarg);
+				return 2;
+			}
+			if (strcmp(optarg, "-") == 0)
+				snprintf(o->save_path, sizeof o->save_path, "-");
+			else
+				path_expand_home(optarg, o->save_path, sizeof o->save_path);
+			break;
+		case O_LOAD:
+			if (!*optarg) {
+				fprintf(stderr, _("fpl: invalid %s '%s'\n"), "--load FILE", optarg);
+				return 2;
+			}
+			if (load_path) {
+				fputs(_("fpl: --load can be given once\n"), stderr);
+				return 2;
+			}
+			load_path = optarg;
+			break;
+		case O_FORMAT:
+			if (!pf_format_parse(optarg, &o->save_format)) {
+				fprintf(stderr, _("fpl: invalid %s '%s'\n"), "--format mp|qgc", optarg);
+				return 2;
+			}
+			break;
+		case O_DRY:
+			o->dry_run = true;
+			break;
 		case 't':
 			o->dump_timeout = parse_int(optarg, 1, 86400, _("timeout"));
 			break;
@@ -213,9 +275,28 @@ int main(int argc, char **argv) {
 			return 2;
 		}
 	}
-	if (o->dump && o->nsets) {
-		fputs(_("fpl: --dump and --set cannot be used together\n"), stderr);
+	if ((o->dump + !!o->save_path[0] + (load_path || o->nsets)) > 1) {
+		fputs(_("fpl: --dump, --save and --load/--set cannot be used together\n"), stderr);
 		return 2;
+	}
+	if (o->save_format != PF_AUTO && !o->save_path[0]) {
+		fputs(_("fpl: --format only works with --save (--load reads either format)\n"), stderr);
+		return 2;
+	}
+	if (o->dry_run && !load_path && !o->nsets) {
+		fputs(_("fpl: --dry-run only works with --load or --set\n"), stderr);
+		return 2;
+	}
+	if (load_path) {
+		char path[1024], err[1200];
+		if (strcmp(load_path, "-") == 0)
+			snprintf(path, sizeof path, "-");
+		else
+			path_expand_home(load_path, path, sizeof path);
+		if (!app_opts_add_file(o, path, err, sizeof err)) {
+			fprintf(stderr, "fpl: %s\n", err);
+			return 1;
+		}
 	}
 	if (!o->forced && !o->serial && !o->udp && !o->tcp) {
 		fputs(_("fpl: nothing to connect to (all auto-detect sources disabled)\n"), stderr);

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpl 0.3.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 14:49+0200\n"
+"POT-Creation-Date: 2026-12-12 11:27+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -34,7 +34,7 @@ msgstr ""
 msgid "Nothing to write - edit a value first (Enter)"
 msgstr ""
 
-#: src/app.c:98 src/app.c:326
+#: src/app.c:98 src/app.c:464
 #, c-format
 msgid "Writing %d parameter..."
 msgid_plural "Writing %d parameters..."
@@ -61,72 +61,120 @@ msgstr ""
 msgid "Rebooting the flight controller..."
 msgstr ""
 
-#: src/app.c:179
+#: src/app.c:212 src/app.c:563
 #, c-format
 msgid "Saved %d parameter to %s"
 msgid_plural "Saved %d parameters to %s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/app.c:181
+#: src/app.c:214
 #, c-format
 msgid "Save failed: %s"
 msgstr ""
 
-#: src/app.c:190
+#: src/app.c:247
 #, c-format
 msgid "Load failed: %s"
 msgstr ""
 
-#: src/app.c:206
+#: src/app.c:274
 #, c-format
-msgid "Loaded %s: %d changed, %d same, %d not on vehicle%s"
+msgid ", %d skipped"
 msgstr ""
 
-#: src/app.c:207
+#: src/app.c:276
+#, c-format
+msgid ", %d invalid"
+msgstr ""
+
+#: src/app.c:281
+#, c-format
+msgid "Loaded %s: %d changed, %d same, %d not on vehicle%s%s"
+msgstr ""
+
+#: src/app.c:282
 msgid " - press w to write"
 msgstr ""
 
-#: src/app.c:223
+#: src/app.c:316
+#, c-format
+msgid "fpl: %s: %d line is not a parameter\n"
+msgid_plural "fpl: %s: %d lines are not parameters\n"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/app.c:333
 #, c-format
 msgid "Connected to %s %s (sysid %u) via %s"
 msgstr ""
 
-#: src/app.c:249
+#: src/app.c:359
 msgid "loading metadata..."
 msgstr ""
 
-#: src/app.c:269
+#: src/app.c:379
 msgid "no metadata"
 msgstr ""
 
-#: src/app.c:318
+#: src/app.c:448
 #, c-format
 msgid "fpl: the vehicle has no parameter %s\n"
 msgstr ""
 
-#: src/app.c:410
+#: src/app.c:461
+#, c-format
+msgid "fpl: the file is for system id %d, the vehicle is system id %u\n"
+msgstr ""
+
+#: src/app.c:491
+msgid "fpl: not all parameters were downloaded; nothing written"
+msgstr ""
+
+#: src/app.c:540
+#, c-format
+msgid ""
+"fpl: %d parameter from the file is not on the vehicle; if the file turns on "
+"hardware or features, reboot the flight controller and load the file again\n"
+msgid_plural ""
+"fpl: %d parameters from the file are not on the vehicle; if the file turns "
+"on hardware or features, reboot the flight controller and load the file "
+"again\n"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/app.c:554
+#, c-format
+msgid "fpl: not all parameters were downloaded; %s not written\n"
+msgstr ""
+
+#: src/app.c:559
+#, c-format
+msgid "fpl: save failed: %s\n"
+msgstr ""
+
+#: src/app.c:598
 msgid "fpl: cannot initialise the terminal\n"
 msgstr ""
 
-#: src/app.c:414
+#: src/app.c:602
 msgid "Searching for vehicle...\n"
 msgstr ""
 
-#: src/app.c:482
+#: src/app.c:675
 #, c-format
 msgid "fpl: timeout (%s)\n"
 msgstr ""
 
-#: src/app.c:483
+#: src/app.c:676
 msgid "no vehicle found"
 msgstr ""
 
-#: src/app.c:484
+#: src/app.c:677
 msgid "parameter write"
 msgstr ""
 
-#: src/app.c:485
+#: src/app.c:678
 msgid "parameter download"
 msgstr ""
 
@@ -214,69 +262,95 @@ msgid ""
 "                        (default: from LANGUAGE / LC_MESSAGES)\n"
 "  -d, --dump            no UI: download parameters, print TSV to stdout, "
 "exit\n"
-"      --set NAME=VALUE  no UI: write a parameter (can be repeated), print "
-"TSV\n"
-"                        of what the vehicle confirmed, exit (0: all "
-"confirmed)\n"
-"  -t, --timeout SEC     with --dump, --set: give up after SEC seconds "
-"(default 90)\n"
+"      --save FILE       no UI: download parameters, write them to FILE (- "
+"for\n"
+"                        stdout), exit\n"
+"      --format mp|qgc   with --save: Mission Planner or QGroundControl "
+"format\n"
+"                        (default: .param mp, .params qgc, otherwise mp for\n"
+"                        ArduPilot and qgc for PX4; Mission Planner does not\n"
+"                        read qgc)\n"
+"      --load FILE       no UI: write the parameters of FILE (either format,\n"
+"                        - for stdin), print TSV of what the vehicle "
+"confirmed\n"
+"      --set NAME=VALUE  no UI: write a parameter (can be repeated, wins "
+"over\n"
+"                        --load), print TSV of what the vehicle confirmed, "
+"exit\n"
+"                        (0: all confirmed)\n"
+"      --dry-run         with --load, --set: only print what would change\n"
+"  -t, --timeout SEC     with --dump, --save, --load, --set: give up after "
+"SEC\n"
+"                        seconds (default 90)\n"
 "  -l, --list            list serial ports and how they are classified\n"
 "      --log FILE        write a debug log\n"
 "  -V, --version         print version\n"
 "  -h, --help            this help\n"
 msgstr ""
 
-#: src/main.c:60
+#: src/main.c:71
 msgid "No USB serial ports found.\n"
 msgstr ""
 
-#: src/main.c:66
+#: src/main.c:77
 msgid "flight controller"
 msgstr ""
 
-#: src/main.c:66
+#: src/main.c:77
 msgid "other"
 msgstr ""
 
-#: src/main.c:66
+#: src/main.c:77
 msgid "telemetry radio"
 msgstr ""
 
-#: src/main.c:68
+#: src/main.c:79
 msgid "  (bootloader)"
 msgstr ""
 
 #. TRANSLATORS: first %s is what was expected (baud rate, port, ...)
-#: src/main.c:78 src/main.c:175
+#: src/main.c:89 src/main.c:206 src/main.c:219 src/main.c:229 src/main.c:240
 #, c-format
 msgid "fpl: invalid %s '%s'\n"
 msgstr ""
 
-#: src/main.c:131
+#: src/main.c:162
 msgid "baud rate"
 msgstr ""
 
-#: src/main.c:134 src/main.c:137
+#: src/main.c:165 src/main.c:168
 msgid "system id"
 msgstr ""
 
-#: src/main.c:149 src/main.c:152
+#: src/main.c:180 src/main.c:183
 msgid "port"
 msgstr ""
 
-#: src/main.c:186
+#: src/main.c:233
+msgid "fpl: --load can be given once\n"
+msgstr ""
+
+#: src/main.c:248
 msgid "timeout"
 msgstr ""
 
-#: src/main.c:212
+#: src/main.c:274
 msgid "fpl: only one connection can be given\n"
 msgstr ""
 
-#: src/main.c:217
-msgid "fpl: --dump and --set cannot be used together\n"
+#: src/main.c:279
+msgid "fpl: --dump, --save and --load/--set cannot be used together\n"
 msgstr ""
 
-#: src/main.c:221
+#: src/main.c:283
+msgid "fpl: --format only works with --save (--load reads either format)\n"
+msgstr ""
+
+#: src/main.c:287
+msgid "fpl: --dry-run only works with --load or --set\n"
+msgstr ""
+
+#: src/main.c:302
 msgid "fpl: nothing to connect to (all auto-detect sources disabled)\n"
 msgstr ""
 
@@ -928,127 +1002,127 @@ msgstr ""
 msgid "Vehicle heartbeat restored"
 msgstr ""
 
-#: src/vehicle.c:541
+#: src/vehicle.c:539
 #, c-format
 msgid "Link lost (%s) - reconnecting"
 msgstr ""
 
-#: src/vehicle.c:613
+#: src/vehicle.c:617
 #, c-format
 msgid "Downloaded %d parameter via MAVFTP in %.1f s"
 msgid_plural "Downloaded %d parameters via MAVFTP in %.1f s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:626
+#: src/vehicle.c:630
 #, c-format
 msgid "MAVFTP unavailable (%s), using PARAM_REQUEST_LIST"
 msgstr ""
 
-#: src/vehicle.c:692
+#: src/vehicle.c:696
 #, c-format
 msgid "Reading back %d unconfirmed parameter..."
 msgid_plural "Reading back %d unconfirmed parameters..."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:719
+#: src/vehicle.c:723
 msgid " - reboot required for changes to take effect (R)"
 msgstr ""
 
-#: src/vehicle.c:722
+#: src/vehicle.c:726
 #, c-format
 msgid "Wrote %d of %d parameter: %d failed, %d not confirmed%s"
 msgid_plural "Wrote %d of %d parameters: %d failed, %d not confirmed%s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:724
+#: src/vehicle.c:728
 msgid " - they will be read back when the vehicle answers"
 msgstr ""
 
-#: src/vehicle.c:727
+#: src/vehicle.c:731
 #, c-format
 msgid "Wrote %d parameter (%d confirmed by reading back)%s"
 msgid_plural "Wrote %d parameters (%d confirmed by reading back)%s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:731
+#: src/vehicle.c:734
 #, c-format
 msgid "Wrote %d parameter%s"
 msgid_plural "Wrote %d parameters%s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/vehicle.c:743
+#: src/vehicle.c:746
 msgid "No response to parameter list request"
 msgstr ""
 
-#: src/vehicle.c:848
+#: src/vehicle.c:855
 msgid "No heartbeat from the vehicle"
 msgstr ""
 
-#: src/vehicle.c:885
+#: src/vehicle.c:892
 msgid "Plane"
 msgstr ""
 
-#: src/vehicle.c:887
+#: src/vehicle.c:894
 msgid "Quadrotor"
 msgstr ""
 
-#: src/vehicle.c:889
+#: src/vehicle.c:896
 msgid "Coaxial"
 msgstr ""
 
-#: src/vehicle.c:891
+#: src/vehicle.c:898
 msgid "Helicopter"
 msgstr ""
 
-#: src/vehicle.c:893
+#: src/vehicle.c:900
 msgid "Antenna tracker"
 msgstr ""
 
-#: src/vehicle.c:895
+#: src/vehicle.c:902
 msgid "Airship"
 msgstr ""
 
-#: src/vehicle.c:897
+#: src/vehicle.c:904
 msgid "Rover"
 msgstr ""
 
-#: src/vehicle.c:899
+#: src/vehicle.c:906
 msgid "Boat"
 msgstr ""
 
-#: src/vehicle.c:901
+#: src/vehicle.c:908
 msgid "Submarine"
 msgstr ""
 
-#: src/vehicle.c:903
+#: src/vehicle.c:910
 msgid "Hexarotor"
 msgstr ""
 
-#: src/vehicle.c:905
+#: src/vehicle.c:912
 msgid "Octorotor"
 msgstr ""
 
-#: src/vehicle.c:907
+#: src/vehicle.c:914
 msgid "Tricopter"
 msgstr ""
 
-#: src/vehicle.c:909
+#: src/vehicle.c:916
 msgid "Dodecarotor"
 msgstr ""
 
-#: src/vehicle.c:911
+#: src/vehicle.c:918
 msgid "Decarotor"
 msgstr ""
 
-#: src/vehicle.c:919
+#: src/vehicle.c:926
 msgid "VTOL"
 msgstr ""
 
-#: src/vehicle.c:921
+#: src/vehicle.c:928
 msgid "Vehicle"
 msgstr ""

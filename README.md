@@ -76,6 +76,9 @@ fpl udpout:192.168.4.1:14550 # send to a given address
 fpl tcp:127.0.0.1:5760       # ArduPilot SITL
 fpl --list                   # show the serial ports found and how they are classified
 fpl --dump > params.tsv      # no UI: download the parameters, print TSV and exit
+fpl --save backup.param      # no UI: save the parameters to a file (Mission Planner format)
+fpl --load backup.param --dry-run   # no UI: show what loading the file would change
+fpl --load backup.param      # no UI: write the parameters of the file, print what was confirmed
 fpl --set MPC_XY_VEL_MAX=10 --set MIS_TAKEOFF_ALT=5 udp:14550   # no UI: write, print what was confirmed
 ```
 
@@ -141,7 +144,44 @@ fpl never reports such a write as failed (or as written) without asking the vehi
 vehicle's value (`?` when not known) and the result: `ok`, `ok-readback`, `unchanged`, `failed`,
 `unconfirmed`, `not-sent` or `unknown` (no such parameter). It waits for a vehicle that went away until
 `--timeout`. The exit code is 0 when every value is confirmed, 4 when not, 3 on a timeout.
+`--dry-run` only prints what would change (`would-change`) and writes nothing.
 - `STATUSTEXT` messages from the flight controller appear in the status line.
+
+## Parameter files
+
+Two formats, both read and written:
+
+- **Mission Planner** (`.param`, `.parm`): `NAME,VALUE` per line.
+- **QGroundControl** (`.params`): `sysid compid NAME VALUE TYPE`, tab separated, with a `#` header.
+  Mission Planner cannot read it.
+
+A file is saved (`s` in the UI, `--save FILE` without it, `-` for stdout) in the format given by `--format mp|qgc`,
+otherwise by the extension, otherwise by the firmware: Mission Planner for ArduPilot, QGroundControl for PX4 (the
+default file name then ends in `.params`). Values are written so that they read back as the same float32.
+`--save` writes only a complete download: if some parameters never arrived, nothing is written and the exit code
+is 2 (1 when the file can't be written, 3 on a timeout).
+fpl keeps only the autopilot's component, so a QGroundControl file saved by fpl is not a full backup of a vehicle
+with several components (a gimbal, a camera, CAN peripherals with their own parameters).
+
+Loading (`l` in the UI, `--load FILE` without it, `-` for stdin) reads either format, line by line.
+Some parameters are skipped, as in Mission Planner: counters and calibration that belong to one particular
+vehicle (`SYS_NUM_RESETS`, `GND_ABS_PRESS`, `BAROn_GND_PRESS`, `ARSPD_OFFSET`, `FORMAT_VERSION`, ...),
+read-only parameters, and the rows of another component in a QGroundControl file. A fraction for an integer
+parameter, or a value out of the range of its type, is `invalid` and not written. In the UI the loaded values become unwritten edits
+(`w` writes them) and the status line counts the skipped and invalid ones.
+
+`--load` writes like `--set` and prints the same TSV, with `skipped` and `invalid` as extra results.
+Parameters of the file that the vehicle doesn't have are `unknown` rows but don't change the exit code (with
+`--set` they make it 2): if the file turns on hardware or features whose parameters appear only after a reboot,
+reboot the flight controller and load the file again. `--set` can be added to `--load` and wins over the file.
+A file is loaded only into a complete download: if some parameters never arrived, nothing is written and the
+exit code is 2. Otherwise it is 0 when every value is confirmed or unchanged, 4 when something is invalid or not
+confirmed, 3 on a timeout.
+
+```sh
+fpl --save - --format qgc udp:14550 > px4.params
+fpl --load backup.param --set SYSID_THISMAV=2 --dry-run
+```
 
 ## Rebooting the flight controller
 
@@ -247,9 +287,8 @@ Read-only parameters can't be edited.
 The letter keys also work on a Ukrainian or Russian layout (`й` is `q`, Ctrl+`с` is Ctrl+C), except in
 text input; punctuation keys (`/`, `?`) need the Latin layout.
 
-Files are saved in Mission Planner format (`NAME,VALUE`). Mission Planner and QGroundControl
-(`sysid compid NAME VALUE TYPE`) formats can be loaded. Loaded values become unwritten edits;
-press `w` to send them to the vehicle.
+`s` saves a parameter file, `l` loads one: see [Parameter files](#parameter-files). Loaded values become
+unwritten edits; press `w` to send them to the vehicle.
 
 ## Limitations / next steps
 
