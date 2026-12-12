@@ -18,7 +18,7 @@ makedepends=(cmake)
 _mavlink=d2062a25f05fc85213830427058401b0ec345430
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
 	"mavlink-$_mavlink.tar.gz::https://github.com/mavlink/c_library_v2/archive/$_mavlink.tar.gz")
-sha256sums=('SKIP'
+sha256sums=('967cedac59211260ccb3654430883d776db1069d6b38bde13e5bae4da7bfcb86'
 	'270eb2f37bf08cdcc313f87b7d795c4bbc10b6d230828f73485edc6de54e7a9e')
 
 build() {
