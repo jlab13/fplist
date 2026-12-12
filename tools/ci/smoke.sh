@@ -213,7 +213,7 @@ for fw in ardupilot px4; do
 		P=MC_ROLL_P same="unchanged=$COUNT" noext=qgc other=mp
 	else
 		fake
-		P=AHRS_RP_P same="skipped=1 unchanged=$((COUNT - 1))" noext=mp other=qgc
+		P=AHRS_RP_P same="skipped=2 unchanged=$((COUNT - 2))" noext=mp other=qgc
 	fi
 	frun $fw-pi 0 "ok=1" --set $P=3.14159274
 	frun $fw-save-mp 0 "" --save "$WORK/$fw.param"
@@ -264,10 +264,30 @@ frun load-dry 0 "unchanged=1 would-change=2" --dry-run --load "$WORK/dry.param" 
 frun load-dry-dump 0 "" --dump
 check load-dry "the old values, no PARAM_SET" values load-dry-dump AHRS_RP_P=0.75 ARMING_CHECK=1
 check load-dry "the fake vehicle saw no PARAM_SET" [ "$(sets_seen)" = "$n" ]
+# gyro offsets: ArduPilot calibrates them at boot (INS_GYR_CAL 1): skipped; with INS_GYR_CAL 0 written
+printf 'INS_GYROFFS_X,0.0042\n' >"$WORK/gyro.param"
+frun gyro-cal 0 "skipped=1" --load "$WORK/gyro.param"
+frun gyro-cal-off 0 "ok=1" --set INS_GYR_CAL=0
+frun gyro-nocal 0 "ok=1" --load "$WORK/gyro.param"
 # a float32 out of range would be written as inf
 printf 'AHRS_GPS_GAIN,1e39\n' >"$WORK/big.param"
 frun load-float-range 4 "invalid=1" --load "$WORK/big.param"
 frun set-float-range 4 "invalid=1" --set AHRS_GPS_GAIN=-1e39
+fake_stop
+
+# --reboot: without metadata every write may need it. After the reboot NEW_P0000/1 appear and the file's
+# values for them are written in a second pass (one more reboot); BATT_CAPACITY is set back: not-kept, exit 4
+fake --appear-on-boot 2 --reset-on-boot BATT_CAPACITY --boot-time 1
+printf 'AHRS_RP_P,0.4\nBATT_CAPACITY,4000\nNEW_P0000,1.5\nNEW_P0001,0.5\nNO_SUCH_PARAM,1\n' >"$WORK/reboot.param"
+frun reboot 4 "not-kept=1 ok=2 unchanged=1 unknown=1" --reboot --load "$WORK/reboot.param"
+frun reboot-dump 0 "" --dump
+check reboot "written after the reboot, the rest kept" values reboot-dump AHRS_RP_P=0.4 NEW_P0000=1.5 STAT_BOOTCNT=3
+frun reboot-unchanged 0 "unchanged=1" --reboot --set AHRS_RP_P=0.4
+frun reboot-unchanged-dump 0 "" --dump
+check reboot-unchanged "nothing written: no reboot" values reboot-unchanged-dump STAT_BOOTCNT=3
+fake --armed
+frun reboot-armed 4 "ok=1" --reboot --set AHRS_RP_P=0.45
+check reboot-armed "armed: not rebooted" grep -q "armed: not rebooting" "$WORK/reboot-armed.err"
 fake_stop
 
 # the download does not complete: --load writes nothing, --save no file (exit 2)
@@ -287,6 +307,8 @@ frun conflict-save-set 2 "" --save "$WORK/x.param" --set AHRS_RP_P=1
 frun conflict-format-load 2 "" --format qgc --load "$WORK/hand.params"
 frun conflict-format-bad 2 "" --format xml --save "$WORK/x.param"
 frun conflict-dry-run 2 "" --dry-run --dump
+frun conflict-reboot-dump 2 "" --reboot --dump
+frun conflict-reboot-dry 2 "" --reboot --dry-run --load "$WORK/hand.param"
 frun conflict-load-twice 2 "" --load "$WORK/hand.param" --load "$WORK/dry.param"
 frun load-missing 1 "" --load "$WORK/no-such-file.param"
 check conflicts "nothing saved" [ ! -e "$WORK/x.param" ]

@@ -17,10 +17,15 @@
  * listening socket are closed (like a USB port), over UDP it is silent (like
  * a radio out of range).
  *
+ * What a reboot changes, like hardware turned on by a parameter:
+ * --appear-on-boot N adds N parameters NEW_P0000... (float, 0.5) at the first
+ * reboot; --reset-on-boot NAME gives NAME its first value back at each one.
+ *
  *   fakevehicle [--px4] [--udp HOST:PORT | --tcp PORT | --pty] [--params FILE]
  *               [--count N] [--loss PCT] [--rate N] [--sysid N] [--v1]
  *               [--no-ftp] [--armed] [--boot-time S]
  *               [--set-noreply N] [--outage-after K] [--outage S]
+ *               [--appear-on-boot N] [--reset-on-boot NAME]
  */
 #include <arpa/inet.h>
 #include <errno.h>
@@ -67,7 +72,10 @@ static int set_noreply;		   /* this many PARAM_SETs are not answered */
 static int outage_after;	   /* the link goes away after this PARAM_SET */
 static double outage_time = 5; /* for this long */
 static int sets_seen;
-static bool outage_now; /* go away at the end of this loop */
+static bool outage_now;			  /* go away at the end of this loop */
+static int appear_on_boot;		  /* new parameters at the first reboot */
+static const char *reset_on_boot; /* this one is set back at every reboot */
+static double reset_value;
 
 static int fd = -1, listen_fd = -1, pty_slave = -1;
 static bool is_udp;
@@ -145,6 +153,8 @@ static void builtin_params(int count) {
 		add_param("SERIAL1_PROTOCOL", MAV_PARAM_TYPE_INT8, 2);
 		add_param("WPNAV_SPEED", MAV_PARAM_TYPE_REAL32, 1000);
 		add_param("INS_GYRO_FILTER", MAV_PARAM_TYPE_INT16, 20);
+		add_param("INS_GYR_CAL", MAV_PARAM_TYPE_INT8, 1);
+		add_param("INS_GYROFFS_X", MAV_PARAM_TYPE_REAL32, 0.0021);
 		add_param("STAT_BOOTCNT", MAV_PARAM_TYPE_INT16, 1);
 	}
 	for (int i = 0; NP < count; i++) {
@@ -556,11 +566,20 @@ static void go_down(double now, bool reboot) {
 		return;
 	}
 	stream_idx = -1;
-	for (int i = 0; i < NP; i++)
+	for (int i = 0; i < NP; i++) {
 		if (strcmp(P[i].name, "STAT_BOOTCNT") == 0)
 			P[i].value++;
-	booting	   = true;
-	down_until = now + boot_time;
+		if (reset_on_boot && strcmp(P[i].name, reset_on_boot) == 0)
+			P[i].value = reset_value;
+	}
+	for (int i = 0; i < appear_on_boot; i++) {
+		char n[24];
+		snprintf(n, sizeof n, "NEW_P%04d", i);
+		add_param(n, MAV_PARAM_TYPE_REAL32, 0.5);
+	}
+	appear_on_boot = 0;
+	booting		   = true;
+	down_until	   = now + boot_time;
 }
 
 static void come_up(void) {
@@ -576,7 +595,8 @@ static void usage(void) {
 	fprintf(stderr, "usage: fakevehicle [--px4] [--udp HOST:PORT | --tcp PORT | --pty]\n"
 					"                   [--params FILE] [--count N] [--loss PCT] [--rate N]\n"
 					"                   [--sysid N] [--v1] [--no-ftp] [--armed] [--boot-time S]\n"
-					"                   [--set-noreply N] [--outage-after K] [--outage S]\n");
+					"                   [--set-noreply N] [--outage-after K] [--outage S]\n"
+					"                   [--appear-on-boot N] [--reset-on-boot NAME]\n");
 }
 
 int main(int argc, char **argv) {
@@ -584,25 +604,27 @@ int main(int argc, char **argv) {
 	int count						= 1000;
 	bool use_pty					= false;
 	static const struct option lo[] = {
-			{"px4",			 no_argument,		0, 'x'},
-			{"ardupilot",	 no_argument,		0, 'a'},
-			{"udp",			 required_argument, 0, 'u'},
-			{"tcp",			 required_argument, 0, 't'},
-			{"pty",			 no_argument,		0, 'p'},
-			{"params",		 required_argument, 0, 'P'},
-			{"count",		 required_argument, 0, 'c'},
-			{"loss",		 required_argument, 0, 'l'},
-			{"rate",		 required_argument, 0, 'r'},
-			{"sysid",		 required_argument, 0, 's'},
-			{"v1",			 no_argument,		0, '1'},
-			{"no-ftp",		 no_argument,		0, 'F'},
-			{"armed",		 no_argument,		0, 'A'},
-			{"boot-time",	 required_argument, 0, 'B'},
-			{"set-noreply",	 required_argument, 0, 'N'},
-			{"outage-after", required_argument, 0, 'O'},
-			{"outage",		 required_argument, 0, 'D'},
-			{"help",		 no_argument,		0, 'h'},
-			{0,				 0,					0, 0  },
+			{"px4",			   no_argument,		  0, 'x'},
+			{"ardupilot",	   no_argument,		  0, 'a'},
+			{"udp",			   required_argument, 0, 'u'},
+			{"tcp",			   required_argument, 0, 't'},
+			{"pty",			   no_argument,		  0, 'p'},
+			{"params",		   required_argument, 0, 'P'},
+			{"count",		   required_argument, 0, 'c'},
+			{"loss",		   required_argument, 0, 'l'},
+			{"rate",		   required_argument, 0, 'r'},
+			{"sysid",		   required_argument, 0, 's'},
+			{"v1",			   no_argument,		  0, '1'},
+			{"no-ftp",		   no_argument,		  0, 'F'},
+			{"armed",		   no_argument,		  0, 'A'},
+			{"boot-time",	   required_argument, 0, 'B'},
+			{"set-noreply",	   required_argument, 0, 'N'},
+			{"outage-after",   required_argument, 0, 'O'},
+			{"outage",		   required_argument, 0, 'D'},
+			{"appear-on-boot", required_argument, 0, 'W'},
+			{"reset-on-boot",  required_argument, 0, 'R'},
+			{"help",		   no_argument,		  0, 'h'},
+			{0,				   0,				  0, 0	},
 	};
 	int c;
 	while ((c = getopt_long(argc, argv, "h", lo, NULL)) != -1) {
@@ -658,6 +680,12 @@ int main(int argc, char **argv) {
 		case 'D':
 			outage_time = atof(optarg);
 			break;
+		case 'W':
+			appear_on_boot = atoi(optarg);
+			break;
+		case 'R':
+			reset_on_boot = optarg;
+			break;
 		default:
 			usage();
 			return 2;
@@ -665,6 +693,9 @@ int main(int argc, char **argv) {
 	}
 	if (params ? !load_params(params) : (builtin_params(count), false))
 		return 1;
+	for (int i = 0; reset_on_boot && i < NP; i++)
+		if (strcmp(P[i].name, reset_on_boot) == 0)
+			reset_value = P[i].value;
 	if (v1)
 		txst.flags |= MAVLINK_STATUS_FLAG_OUT_MAVLINK1;
 	srand((unsigned)time(NULL));

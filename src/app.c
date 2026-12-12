@@ -214,6 +214,15 @@ void app_save_file(app_t *a, const char *path_in) {
 		app_msg(a, MSG_ERR, _("Save failed: %s"), err);
 }
 
+/* ArduPilot calibrates the gyros at every boot unless INS_GYR_CAL is 0: the
+ * offsets of a file would be replaced by the next ones anyway. */
+static bool gyro_offsets_at_boot(app_t *a, const char *name) {
+	if (strncmp(name, "INS_GYROFFS_", 12) != 0 && strncmp(name, "INS_GYR2OFFS_", 13) != 0 && strncmp(name, "INS_GYR3OFFS_", 13) != 0)
+		return false;
+	int cal = ps_find(&a->ps, "INS_GYR_CAL");
+	return cal >= 0 && a->ps.v[cal].have_value && a->ps.v[cal].value != 0;
+}
+
 /* A parameter from a file, before it is compared with the vehicle's value:
  * SET_WRITE (it can be), SET_UNKNOWN (not on the vehicle), SET_SKIPPED
  * (counters and calibration, read-only, another component of a QGC file) or
@@ -229,6 +238,8 @@ static int check_file_set(app_t *a, const char *name, int compid, double v, int 
 		return SET_UNKNOWN;
 	const param_t *p = &a->ps.v[*idx];
 	if (p->meta && p->meta->readonly)
+		return SET_SKIPPED;
+	if (gyro_offsets_at_boot(a, name))
 		return SET_SKIPPED;
 	double lo, hi;
 	param_type_limits(p->type, &lo, &hi);
@@ -418,16 +429,16 @@ static bool dump_finished(app_t *a, double now) {
 /* ------------------------------------------------------------------------ */
 /* headless write (--set)                                                     */
 
-static void sets_start(app_t *a) {
+/* Compares the sets with the vehicle and queues those that change. Pass 1:
+ * all; later passes (after a --reboot): the parameters of the file the
+ * vehicle did not have before. Returns how many are queued. */
+static int sets_queue(app_t *a) {
+	bool first = a->pass == 1;
 	int n = 0, other = -1;
-	if (a->opt.load && a->veh.pdl != PDL_DONE) {
-		/* a parameter that did not come would be "not on the vehicle": a file
-		 * is loaded into a complete set only */
-		a->sets_started = a->sets_incomplete = true;
-		return;
-	}
 	for (int k = 0; k < a->opt.nsets; k++) {
 		struct app_set *s = &a->opt.sets[k];
+		if (!first && !(s->from_file && s->status == SET_UNKNOWN))
+			continue;
 		if (s->from_file) {
 			if (s->sysid >= 0 && s->sysid != a->veh.sysid)
 				other = s->sysid;
@@ -450,18 +461,32 @@ static void sets_start(app_t *a) {
 		}
 		if (s->status != SET_WRITE)
 			continue;
-		if (!app_set_pending(a, s->idx, s->value))
+		if (!app_set_pending(a, s->idx, s->value)) {
 			s->status = SET_UNCHANGED;
-		else if (a->opt.dry_run)
+		} else if (a->opt.dry_run) {
 			app_clear_pending(a, s->idx);
-		else
+		} else {
+			s->pass = a->pass;
 			n++;
+		}
 	}
-	if (other >= 0)
+	if (first && other >= 0)
 		fprintf(stderr, _("fpl: the file is for system id %d, the vehicle is system id %u\n"), other, a->veh.sysid);
-	a->sets_started = true;
 	if (n && vehicle_write_pending(&a->veh))
 		app_msg(a, MSG_INFO, ngettext("Writing %d parameter...", "Writing %d parameters...", n), n);
+	return n;
+}
+
+static void sets_start(app_t *a) {
+	a->sets_started = true;
+	if (a->opt.load && a->veh.pdl != PDL_DONE) {
+		/* a parameter that did not come would be "not on the vehicle": a file
+		 * is loaded into a complete set only */
+		a->sets_incomplete = true;
+		return;
+	}
+	a->pass = 1;
+	sets_queue(a);
 }
 
 /* Every write has an outcome; one not confirmed waits while the vehicle is
@@ -481,9 +506,102 @@ static bool sets_finished(app_t *a, double now) {
 	return true;
 }
 
+/* the Result of a set the vehicle has */
+static const char *set_result(app_t *a, const struct app_set *s) {
+	if (s->res)
+		return s->res;
+	const param_t *p = &a->ps.v[s->idx];
+	if (s->status == SET_SKIPPED)
+		return "skipped";
+	if (s->status == SET_INVALID)
+		return "invalid";
+	if (s->status == SET_UNCHANGED)
+		return "unchanged";
+	if (a->opt.dry_run)
+		return "would-change";
+	if (p->wstate == PW_FAILED)
+		return "failed";
+	if (p->wstate == PW_NONE && !p->pending)
+		return p->wreadback ? "ok-readback" : "ok";
+	if (p->wstate == PW_UNCONFIRMED || p->wstate == PW_SENT || p->wstate == PW_VERIFY)
+		return "unconfirmed";
+	return "not-sent"; /* queued (timeout) */
+}
+
+#define SETS_MAX_REBOOTS 3
+
+/* The writes of a pass are finished. --reboot: when one of them takes effect
+ * only after a reboot (or the metadata can't tell), reboot; the vehicle is
+ * followed until it is back with its parameters downloaded again. Returns
+ * true when there is nothing more to do. */
+static bool sets_pass_done(app_t *a) {
+	if (!a->opt.reboot || a->sets_incomplete)
+		return true;
+	bool need = false;
+	for (int k = 0; k < a->opt.nsets; k++) {
+		struct app_set *s = &a->opt.sets[k];
+		if (s->pass != a->pass)
+			continue;
+		s->res			 = set_result(a, s); /* the reload must not change it */
+		const param_t *p = &a->ps.v[s->idx];
+		need |= strncmp(s->res, "ok", 2) == 0 && (!p->meta || p->meta->reboot_required);
+	}
+	if (!need)
+		return true;
+	if (a->reboots >= SETS_MAX_REBOOTS) {
+		fprintf(stderr, _("fpl: not rebooting again after %d reboots\n"), a->reboots);
+		a->reboot_rc = 4;
+		return true;
+	}
+	if (vehicle_armed(&a->veh)) {
+		fprintf(stderr, "%s\n", _("fpl: the vehicle is armed: not rebooting"));
+		a->reboot_rc = 4;
+		return true;
+	}
+	vehicle_reboot(&a->veh);
+	a->started		  = now_s(); /* --timeout: again for each reboot */
+	a->rebooting	  = true;
+	a->reboot_sent_at = now_s();
+	a->reboots++;
+	return false;
+}
+
+/* --reboot: the vehicle is back with its parameters. The values written must
+ * still be there; the parameters of the file that it has now (turned on by
+ * the values written) are written in another pass. Returns true when there is
+ * nothing more to do. */
+static bool sets_reboot_tick(app_t *a) {
+	vehicle_t *v = &a->veh;
+	if (vehicle_rebooting(v))
+		return false;
+	if (v->pdl_started <= a->reboot_sent_at) { /* refused, or no answer: said already */
+		a->rebooting = false;
+		a->reboot_rc = 4;
+		return true;
+	}
+	if (v->pdl != PDL_DONE && v->pdl != PDL_FAILED)
+		return false;
+	a->rebooting = false;
+	if (v->pdl == PDL_FAILED) {
+		fprintf(stderr, "%s\n", _("fpl: the parameters were not downloaded after the reboot"));
+		a->reboot_rc = 4;
+		return true;
+	}
+	for (int k = 0; k < a->opt.nsets; k++) {
+		struct app_set *s = &a->opt.sets[k];
+		/* written, or the vehicle had it already: it must still have it */
+		bool had = (s->pass && s->res && strncmp(s->res, "ok", 2) == 0) || s->status == SET_UNCHANGED;
+		if (had && !values_same(&a->ps.v[s->idx], s->value, a->ps.v[s->idx].value))
+			s->res = "not-kept";
+	}
+	a->pass++;
+	return sets_queue(a) == 0;
+}
+
 /* TSV: Command, the value asked for, the vehicle's value ("?" if not known),
  * and the outcome: ok, ok-readback, unchanged, failed, unconfirmed, not-sent,
- * unknown; from a file also skipped and invalid; --dry-run: would-change.
+ * unknown; from a file also skipped and invalid; --dry-run: would-change;
+ * --reboot: not-kept (the vehicle has another value after the reboot).
  * Exit code: 0 all confirmed, 2 no such parameter (--set; not on the vehicle
  * is normal for a file), 4 otherwise. */
 static int sets_report(app_t *a) {
@@ -491,7 +609,7 @@ static int sets_report(app_t *a) {
 		fprintf(stderr, "%s\n", _("fpl: not all parameters were downloaded; nothing written"));
 		return 2;
 	}
-	int rc = 0, unknown = 0;
+	int rc = a->reboot_rc, unknown = 0;
 	printf("Command\tValue\tVehicle\tResult\n");
 	for (int k = 0; k < a->opt.nsets; k++) {
 		const struct app_set *s = &a->opt.sets[k];
@@ -510,37 +628,22 @@ static int sets_report(app_t *a) {
 		char want[48], have[48];
 		param_format(p, s->value, want, sizeof want);
 		param_format(p, p->value, have, sizeof have);
-		const char *res;
-		if (s->status == SET_SKIPPED)
-			res = "skipped";
-		else if (s->status == SET_INVALID)
-			res = "invalid";
-		else if (s->status == SET_UNCHANGED)
-			res = "unchanged";
-		else if (a->opt.dry_run)
-			res = "would-change";
-		else if (p->wstate == PW_FAILED)
-			res = "failed";
-		else if (p->wstate == PW_NONE && !p->pending)
-			res = p->wreadback ? "ok-readback" : "ok";
-		else if (p->wstate == PW_UNCONFIRMED || p->wstate == PW_SENT || p->wstate == PW_VERIFY)
-			res = "unconfirmed";
-		else /* queued (timeout) */
-			res = "not-sent";
+		const char *res = set_result(a, s);
 		if (s->status == SET_INVALID) /* as written in the file */
 			fmt_number_exact(s->value, false, want, sizeof want);
 		bool known = strcmp(res, "unconfirmed") != 0; /* the table has the value from before */
 		printf("%s\t%s\t%s\t%s\n", p->name, want, known ? have : "?", res);
-		if (strcmp(res, "invalid") == 0 || strcmp(res, "failed") == 0 || strcmp(res, "unconfirmed") == 0 || strcmp(res, "not-sent") == 0)
+		if (strcmp(res, "invalid") == 0 || strcmp(res, "failed") == 0 || strcmp(res, "unconfirmed") == 0 || strcmp(res, "not-sent") == 0 ||
+				strcmp(res, "not-kept") == 0)
 			rc = MAX(rc, 4);
 	}
 	fflush(stdout);
-	if (unknown && !a->opt.dry_run)
+	if (unknown && !a->opt.dry_run && !a->opt.reboot)
 		fprintf(stderr,
 				ngettext("fpl: %d parameter from the file is not on the vehicle; if the file turns on hardware or features, "
-						 "reboot the flight controller and load the file again\n",
+						 "load it again with --reboot\n",
 						"fpl: %d parameters from the file are not on the vehicle; if the file turns on hardware or features, "
-						"reboot the flight controller and load the file again\n",
+						"load it again with --reboot\n",
 						unknown),
 				unknown);
 	return rc;
@@ -601,7 +704,7 @@ int app_run(app_t *a) {
 	if (!a->tui)
 		fputs(_("Searching for vehicle...\n"), stderr);
 
-	double started = now_s();
+	a->started = now_s();
 	while (!a->quit && !g_stop) {
 		struct pollfd pfd[DETECT_MAX + 2];
 		int cand[DETECT_MAX + 2];
@@ -657,7 +760,11 @@ int app_run(app_t *a) {
 			if (a->opt.nsets) {
 				if (!a->sets_started && dump_finished(a, now))
 					sets_start(a);
-				if (a->sets_started && sets_finished(a, now)) {
+				if (a->sets_started && !a->rebooting && sets_finished(a, now) && sets_pass_done(a)) {
+					a->exit_code = sets_report(a);
+					break;
+				}
+				if (a->rebooting && sets_reboot_tick(a)) {
 					a->exit_code = sets_report(a);
 					break;
 				}
@@ -671,7 +778,7 @@ int app_run(app_t *a) {
 				a->exit_code = a->veh.pdl == PDL_DONE ? 0 : 2;
 				break;
 			}
-			if (a->opt.dump_timeout > 0 && now - started > a->opt.dump_timeout) {
+			if (a->opt.dump_timeout > 0 && now - a->started > a->opt.dump_timeout) {
 				fprintf(stderr, _("fpl: timeout (%s)\n"),
 						a->phase == PHASE_DETECT ? _("no vehicle found")
 						: a->sets_started		 ? _("parameter write")

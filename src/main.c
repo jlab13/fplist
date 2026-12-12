@@ -55,6 +55,10 @@ static void usage(FILE *f) {
 			"                        --load), print TSV of what the vehicle confirmed, exit\n"
 			"                        (0: all confirmed)\n"
 			"      --dry-run         with --load, --set: only print what would change\n"
+			"      --reboot          with --load, --set: reboot the flight controller when a\n"
+			"                        written parameter needs it (unless armed), check the\n"
+			"                        values, then write what the file has and the vehicle\n"
+			"                        had not before (new hardware turned on)\n"
 			"  -t, --timeout SEC     with --dump, --save, --load, --set: give up after SEC\n"
 			"                        seconds (default 90)\n"
 			"  -l, --list            list serial ports and how they are classified\n"
@@ -126,7 +130,8 @@ int main(int argc, char **argv) {
 		O_SAVE,
 		O_LOAD,
 		O_FORMAT,
-		O_DRY
+		O_DRY,
+		O_REBOOT
 	};
 	static const struct option lo[] = {
 			{"baud",	  required_argument, 0, 'b'		 },
@@ -147,6 +152,7 @@ int main(int argc, char **argv) {
 			{"load",	  required_argument, 0, O_LOAD	 },
 			{"format",	  required_argument, 0, O_FORMAT },
 			{"dry-run",	  no_argument,		 0, O_DRY	 },
+			{"reboot",	  no_argument,		 0, O_REBOOT },
 			{"timeout",	  required_argument, 0, 't'		 },
 			{"list",	  no_argument,		 0, 'l'		 },
 			{"log",		  required_argument, 0, O_LOG	 },
@@ -244,6 +250,9 @@ int main(int argc, char **argv) {
 		case O_DRY:
 			o->dry_run = true;
 			break;
+		case O_REBOOT:
+			o->reboot = true;
+			break;
 		case 't':
 			o->dump_timeout = parse_int(optarg, 1, 86400, _("timeout"));
 			break;
@@ -285,6 +294,10 @@ int main(int argc, char **argv) {
 	}
 	if (o->dry_run && !load_path && !o->nsets) {
 		fputs(_("fpl: --dry-run only works with --load or --set\n"), stderr);
+		return 2;
+	}
+	if (o->reboot && ((!load_path && !o->nsets) || o->dry_run)) {
+		fputs(_("fpl: --reboot only works with --load or --set, without --dry-run\n"), stderr);
 		return 2;
 	}
 	if (load_path) {

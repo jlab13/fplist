@@ -25,6 +25,11 @@
 #define RB_BOOT_MAX 20.0   /* back but still MAV_STATE_BOOT: download anyway after this */
 #define RB_SETTLE_TIME 1.0 /* out of MAV_STATE_BOOT: a moment more before the download */
 #define RB_WARN_AFTER 45.0 /* not back yet: say so (and keep waiting) */
+/* After a PARAM_SET the firmware still has to write it to flash: ArduPilot
+ * does it a line at a time and on an F4 a sector erase takes seconds, while it
+ * reboots 200 ms after the command. A reboot in the middle lost every
+ * parameter of a SpeedyBee F4 (the storage was formatted at the next boot). */
+#define RB_STORE_WAIT 5.0
 
 static void vmsg(vehicle_t *v, int level, const char *fmt, ...) PRINTF_LIKE(3, 4);
 static void vmsg(vehicle_t *v, int level, const char *fmt, ...) {
@@ -94,8 +99,9 @@ static void send_param_set(vehicle_t *v, param_t *p) {
 	memcpy(s.param_id, p->name, strnlen(p->name, sizeof s.param_id));
 	mavlink_msg_param_set_encode_status(v->gcs_sysid, v->gcs_compid, &v->link.tx_status, &msg, &s);
 	link_send(&v->link, &msg);
-	p->wstate	= PW_SENT;
-	p->wsent_at = now_s();
+	p->wstate		  = PW_SENT;
+	p->wsent_at		  = now_s();
+	v->last_param_set = p->wsent_at;
 	p->wtries++;
 	LOG("vehicle: PARAM_SET %s = %.9g (try %d)", p->name, p->pending_value, p->wtries);
 }
@@ -272,7 +278,7 @@ static const char *mav_result_text(uint8_t r) {
 	}
 }
 
-void vehicle_reboot(vehicle_t *v) {
+static void reboot_send(vehicle_t *v) {
 	mavlink_message_t msg;
 	/* param1 1: reboot the autopilot; the companion computer (param2) is left alone */
 	mavlink_command_long_t c = {
@@ -290,6 +296,17 @@ void vehicle_reboot(vehicle_t *v) {
 	v->rb_went_down = false;
 	v->rb_warned	= false;
 	LOG("vehicle: reboot command sent");
+}
+
+void vehicle_reboot(vehicle_t *v) {
+	double now = now_s();
+	if (v->last_param_set > 0 && now - v->last_param_set < RB_STORE_WAIT) {
+		v->rb	 = RB_STORE;
+		v->rb_at = now;
+		vmsg(v, MSG_INFO, "%s", _("Waiting for the flight controller to store the parameters..."));
+		return;
+	}
+	reboot_send(v);
 }
 
 bool vehicle_rebooting(const vehicle_t *v) { return v->rb != RB_IDLE; }
@@ -335,6 +352,10 @@ static void on_command_ack(vehicle_t *v, const mavlink_message_t *msg) {
 static void tick_reboot(vehicle_t *v, double now) {
 	switch (v->rb) {
 	case RB_IDLE:
+		break;
+	case RB_STORE:
+		if (now - v->last_param_set >= RB_STORE_WAIT)
+			reboot_send(v);
 		break;
 	case RB_SENT:
 		if (now - v->last_hb_rx >= RB_GONE && now - v->rb_at >= RB_GONE) {

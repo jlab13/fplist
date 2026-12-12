@@ -79,6 +79,7 @@ fpl --dump > params.tsv      # no UI: download the parameters, print TSV and exi
 fpl --save backup.param      # no UI: save the parameters to a file (Mission Planner format)
 fpl --load backup.param --dry-run   # no UI: show what loading the file would change
 fpl --load backup.param      # no UI: write the parameters of the file, print what was confirmed
+fpl --load backup.param --reboot    # and reboot when they need it, then write what appeared
 fpl --set MPC_XY_VEL_MAX=10 --set MIS_TAKEOFF_ALT=5 udp:14550   # no UI: write, print what was confirmed
 ```
 
@@ -166,17 +167,25 @@ with several components (a gimbal, a camera, CAN peripherals with their own para
 Loading (`l` in the UI, `--load FILE` without it, `-` for stdin) reads either format, line by line.
 Some parameters are skipped, as in Mission Planner: counters and calibration that belong to one particular
 vehicle (`SYS_NUM_RESETS`, `GND_ABS_PRESS`, `BAROn_GND_PRESS`, `ARSPD_OFFSET`, `FORMAT_VERSION`, ...),
-read-only parameters, and the rows of another component in a QGroundControl file. A fraction for an integer
+read-only parameters, the gyro offsets ArduPilot calibrates at every boot (`INS_GYROFFS_*`, unless `INS_GYR_CAL`
+is 0), and the rows of another component in a QGroundControl file. A fraction for an integer
 parameter, or a value out of the range of its type, is `invalid` and not written. In the UI the loaded values become unwritten edits
 (`w` writes them) and the status line counts the skipped and invalid ones.
 
 `--load` writes like `--set` and prints the same TSV, with `skipped` and `invalid` as extra results.
 Parameters of the file that the vehicle doesn't have are `unknown` rows but don't change the exit code (with
 `--set` they make it 2): if the file turns on hardware or features whose parameters appear only after a reboot,
-reboot the flight controller and load the file again. `--set` can be added to `--load` and wins over the file.
+use `--reboot` (below). `--set` can be added to `--load` and wins over the file.
 A file is loaded only into a complete download: if some parameters never arrived, nothing is written and the
 exit code is 2. Otherwise it is 0 when every value is confirmed or unchanged, 4 when something is invalid or not
 confirmed, 3 on a timeout.
+
+`--reboot` (with `--load` or `--set`) reboots the flight controller after the writes when one of them needs it
+(the metadata says so, or there is no metadata to ask), but never an armed vehicle (exit 4 then). fpl waits for
+the vehicle to come back, downloads the parameters again and checks that every value written is still there
+(`not-kept` and exit 4 when not). Parameters of the file that the vehicle has only now, turned on by the values
+just written (`BATT_MONITOR`, `SENS_EN_*`, ...), are written next, with another reboot when they need it too
+(at most 3 reboots). `--timeout` counts again from each reboot.
 
 ```sh
 fpl --save - --format qgc udp:14550 > px4.params
@@ -190,6 +199,9 @@ only takes effect after a reboot: the write message then ends with "(R)".
 
 - It asks first and needs `y`: `Enter` does not confirm it.
 - Refused while the vehicle is armed (the autopilot refuses it too) and while a write is in progress.
+- Sent 5 s after the last parameter write at the earliest: the firmware writes parameters to flash in the
+  background and reboots 200 ms after the command, and a reboot in the middle can lose them (ArduPilot on an F4
+  board lost all of them that way: the storage was formatted at the next boot). `--reboot` waits the same way.
 - The command is sent once and never repeated by itself: a repeat that arrives after a reboot whose answer got lost
   would restart the vehicle a second time.
 - fpl then waits for the vehicle to go away (the USB port disappears, or the heartbeat stops) and come back,

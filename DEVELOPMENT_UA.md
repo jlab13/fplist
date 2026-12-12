@@ -115,6 +115,8 @@ build/fakevehicle --armed                    # взведений: переза�
 build/fakevehicle --set-noreply 1000         # застосовує PARAM_SET, але луна губиться (на читання відповідає)
 build/fakevehicle --outage-after 3 --outage 5  # 3-й PARAM_SET застосовано без відповіді, потім зв'язку немає
                                              # 5 с (TCP: з'єднання закрито, як USB; UDP: тиша, як радіомодем)
+build/fakevehicle --appear-on-boot 2         # перше перезавантаження додає NEW_P0000, NEW_P0001 (нове обладнання)
+build/fakevehicle --reset-on-boot BATT_CAPACITY  # перезавантаження повертає йому перше значення
 ```
 
 `tools/ci/smoke.sh [КАТАЛОГ_ЗБІРКИ]` завантажує з нього параметри через `fpl --dump`: через MAVFTP, через
@@ -124,8 +126,10 @@ build/fakevehicle --outage-after 3 --outage 5  # 3-й PARAM_SET застосов
 самого апарата перевіряє, що в ньому є те, що оголошено записаним. Нарешті файли: `--save` вибирає формат за
 `--format`, розширенням або прошивкою, щойно збережений файл через `--load --dry-run` дає лише unchanged
 (Mission Planner і QGroundControl, ArduPilot і PX4), саморобний файл дає всі види результатів (змінені,
-unknown, invalid, skipped, `--set` поверх файлу), `--dry-run` нічого не записує, а несумісні опції завершуються
-з кодом 2 (CI запускає його на ASan-збірці).
+unknown, invalid, skipped, `--set` поверх файлу), `--dry-run` нічого не записує, `--reboot` перезавантажує лише
+коли щось записано і не взведений апарат, записує параметри, що з'явилися після перезавантаження, і позначає
+`not-kept` значення, яке перезавантаження повернуло, а несумісні опції завершуються з кодом 2 (CI запускає його
+на ASan-збірці).
 
 PX4 SITL ([quickstart](https://docs.px4.io/main/en/simulation/px4_simulation_quickstart)): на Linux
 `docker run --rm -it --network host px4io/px4-sitl:latest`, на macOS (Docker Desktop, OrbStack) те саме без

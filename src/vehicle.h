@@ -24,6 +24,7 @@ typedef enum {
 /* Reboot of the autopilot (MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN) */
 typedef enum {
 	RB_IDLE,
+	RB_STORE,  /* a parameter was just written: waiting for it to reach flash */
 	RB_SENT,   /* command sent, waiting for its COMMAND_ACK */
 	RB_DOWN,   /* accepted: waiting for the vehicle to go away and come back */
 	RB_SETTLE, /* it talks again: waiting until it finished starting up */
@@ -80,10 +81,11 @@ typedef struct vehicle {
 
 	/* reboot */
 	reboot_state_t rb;
-	double rb_at;		/* when the current reboot state began */
-	bool rb_went_down;	/* link or heartbeat lost since the command */
-	bool rb_warned;		/* "has not come back" reported */
-	double rb_ready_at; /* RB_SETTLE: heartbeat out of MAV_STATE_BOOT, 0 not yet */
+	double rb_at;		   /* when the current reboot state began */
+	bool rb_went_down;	   /* link or heartbeat lost since the command */
+	double last_param_set; /* when the last PARAM_SET was sent */
+	bool rb_warned;		   /* "has not come back" reported */
+	double rb_ready_at;	   /* RB_SETTLE: heartbeat out of MAV_STATE_BOOT, 0 not yet */
 
 	char statustext[160];
 	uint8_t statustext_sev;
@@ -106,9 +108,10 @@ void vehicle_tick(vehicle_t *v, double now);
 bool vehicle_alive(const vehicle_t *v, double now);
 bool vehicle_armed(const vehicle_t *v);
 
-/* Reboot the autopilot: sends the command, then follows the vehicle until it
- * is back and downloads the parameters again. The caller checks first that it
- * is connected, disarmed and not writing. */
+/* Reboot the autopilot: sends the command (5 s after the last PARAM_SET at
+ * the earliest, for the firmware to store it), then follows the vehicle until
+ * it is back and downloads the parameters again. The caller checks first that
+ * it is connected, disarmed and not writing. */
 void vehicle_reboot(vehicle_t *v);
 bool vehicle_rebooting(const vehicle_t *v);
 

@@ -41,10 +41,13 @@ typedef struct app_opts {
 		int sysid, compid; /* from a QGC file, -1: not given */
 		int idx;		   /* in ps, -1: no such parameter */
 		enum { SET_WRITE, SET_UNCHANGED, SET_UNKNOWN, SET_SKIPPED, SET_INVALID } status;
+		int pass;		 /* written in this pass (--reboot: 2 and on after reboots), 0: not */
+		const char *res; /* --reboot: the result of the pass, set when it is over */
 	} *sets;
 	int nsets;
 	bool dry_run;
-	bool load; /* the sets include a file */
+	bool load;	 /* the sets include a file */
+	bool reboot; /* reboot after the writes that need it, write what appears */
 } app_opts_t;
 
 typedef enum { PHASE_DETECT, PHASE_VEHICLE } app_phase_t;
@@ -71,6 +74,12 @@ typedef struct app {
 	int exit_code;
 	bool sets_started;	  /* --set: the writes are queued */
 	bool sets_incomplete; /* --load: the download was not complete, nothing written */
+	int pass;			  /* --load / --set: 1, then one more after each --reboot */
+	bool rebooting;		  /* --reboot: waiting for the vehicle and its parameters */
+	double reboot_sent_at;
+	int reboots;
+	double started; /* --timeout counts from here */
+	int reboot_rc;	/* 4: --reboot did not reboot, or after it something is wrong */
 
 	char msg[256];
 	int msg_level;

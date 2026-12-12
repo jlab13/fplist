@@ -117,6 +117,8 @@ build/fakevehicle --armed                    # armed: a reboot is refused
 build/fakevehicle --set-noreply 1000         # applies PARAM_SET but the echo is lost (reads are answered)
 build/fakevehicle --outage-after 3 --outage 5  # the 3rd PARAM_SET is applied, not answered, then the link
                                              # is gone for 5 s (TCP: closed, like USB; UDP: silent, like a radio)
+build/fakevehicle --appear-on-boot 2         # the first reboot adds NEW_P0000, NEW_P0001 (hardware turned on)
+build/fakevehicle --reset-on-boot BATT_CAPACITY  # a reboot sets it back to its first value
 ```
 
 `tools/ci/smoke.sh [BUILD_DIR]` downloads the parameters with `fpl --dump` from it over MAVFTP, over
@@ -127,7 +129,9 @@ in the middle over TCP and over UDP (PX4), and with a vehicle that never comes b
 Finally files: `--save` picks the format by `--format`, the extension or the firmware, a file just saved
 loads back with `--load --dry-run` as all unchanged (Mission Planner and QGroundControl, ArduPilot and PX4),
 a hand-made file gives every kind of result (changed, unknown, invalid, skipped, a `--set` over the file),
-`--dry-run` writes nothing, and conflicting options exit with 2 (CI runs it on an ASan build).
+`--dry-run` writes nothing, `--reboot` reboots only when something was written and not an armed vehicle,
+writes the parameters that appear after the reboot and reports a value the reboot set back as `not-kept`, and
+conflicting options exit with 2 (CI runs it on an ASan build).
 
 PX4 SITL ([quickstart](https://docs.px4.io/main/en/simulation/px4_simulation_quickstart)): on Linux
 `docker run --rm -it --network host px4io/px4-sitl:latest`, on macOS (Docker Desktop, OrbStack) the same
