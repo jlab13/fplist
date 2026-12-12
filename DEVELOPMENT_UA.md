@@ -15,7 +15,7 @@
 | | deb | rpm |
 |---|---|---|
 | Збирається на | Debian 13 | AlmaLinux 10 |
-| Файли | `fpl_0.3.0_amd64.deb`, `fpl-dbgsym_…ddeb` | `fpl-0.3.0-1.x86_64.rpm`, `fpl-debuginfo-…rpm` |
+| Файли | `fpl_0.3.1_amd64.deb`, `fpl-dbgsym_…ddeb` | `fpl-0.3.1-1.x86_64.rpm`, `fpl-debuginfo-…rpm` |
 | Ставиться на | Debian 13, Ubuntu 24.04 і новіші | Fedora, openSUSE Leap 16 / Tumbleweed, RHEL / AlmaLinux / Rocky 10 |
 
 ```sh
@@ -54,7 +54,7 @@ sudo dnf install ./dist/amd64/fpl-0*.rpm      # на openSUSE: zypper install --
 ```sh
 sudo pacman -S --needed base-devel cmake notcurses cjson curl expat namcap
 tools/pkg/arch/build.sh
-sudo pacman -U dist/arch/fpl-0.3.0-1-x86_64.pkg.tar.zst
+sudo pacman -U dist/arch/fpl-0.3.1-1-x86_64.pkg.tar.zst
 ```
 
 Контрольна сума релізного архіву — `SKIP` до релізу, з яким пакет публікуватиметься (тоді
@@ -93,7 +93,7 @@ GitHub Actions (`.github/workflows/ci.yml`) запускається на кож
 Реліз — це тег. Підніміть `project(fpl VERSION …)` у `CMakeLists.txt`, закомітьте, тоді:
 
 ```sh
-git tag v0.3.0 && git push origin v0.3.0
+git tag v0.3.1 && git push origin v0.3.1
 ```
 
 Коли всі перевірки пройшли, workflow публікує GitHub Release з пакетами deb і rpm для обох архітектур та
