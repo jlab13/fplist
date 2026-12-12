@@ -230,7 +230,9 @@ void app_save_file(app_t *a, const char *path_in) {
  * offsets of a file (and the temperature they were taken at) would be
  * replaced by the next ones anyway. */
 static bool gyro_offsets_at_boot(app_t *a, const char *name) {
-	bool caltemp = strncmp(name, "INS_GYR", 7) == 0 && name[7] >= '1' && name[7] <= '9' && strcmp(name + 8, "_CALTEMP") == 0;
+	/* INS_GYR1_CALTEMP .. INS_GYR9_CALTEMP */
+	bool caltemp = strlen(name) == 16 && strncmp(name, "INS_GYR", 7) == 0 && name[7] >= '1' && name[7] <= '9' &&
+				   memcmp(name + 8, "_CALTEMP", 8) == 0;
 	if (!caltemp && strncmp(name, "INS_GYROFFS_", 12) != 0 && strncmp(name, "INS_GYR2OFFS_", 13) != 0 &&
 			strncmp(name, "INS_GYR3OFFS_", 13) != 0)
 		return false;
@@ -643,7 +645,9 @@ static int sets_report(app_t *a) {
 		char want[48], have[48];
 		param_format(p, s->value, want, sizeof want);
 		param_format(p, p->value, have, sizeof have);
-		const char *res = set_result(a, s);
+		const char *res = set_result(a, s); /* never NULL; GCC 13 can't tell */
+		if (!res)
+			res = "?";
 		if (s->status == SET_INVALID) /* as written in the file */
 			fmt_number_exact(s->value, false, want, sizeof want);
 		bool known = strcmp(res, "unconfirmed") != 0; /* the table has the value from before */
