@@ -167,8 +167,8 @@ with several components (a gimbal, a camera, CAN peripherals with their own para
 Loading (`l` in the UI, `--load FILE` without it, `-` for stdin) reads either format, line by line.
 Some parameters are skipped, as in Mission Planner: counters and calibration that belong to one particular
 vehicle (`SYS_NUM_RESETS`, `GND_ABS_PRESS`, `BAROn_GND_PRESS`, `ARSPD_OFFSET`, `FORMAT_VERSION`, ...),
-read-only parameters, the gyro offsets ArduPilot calibrates at every boot (`INS_GYROFFS_*`, unless `INS_GYR_CAL`
-is 0), and the rows of another component in a QGroundControl file. A fraction for an integer
+read-only parameters, the gyro offsets ArduPilot calibrates at every boot (`INS_GYROFFS_*`, `INS_GYRn_CALTEMP`, unless
+`INS_GYR_CAL` is 0), and the rows of another component in a QGroundControl file. A fraction for an integer
 parameter, or a value out of the range of its type, is `invalid` and not written. In the UI the loaded values become unwritten edits
 (`w` writes them) and the status line counts the skipped and invalid ones.
 

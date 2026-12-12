@@ -215,9 +215,12 @@ void app_save_file(app_t *a, const char *path_in) {
 }
 
 /* ArduPilot calibrates the gyros at every boot unless INS_GYR_CAL is 0: the
- * offsets of a file would be replaced by the next ones anyway. */
+ * offsets of a file (and the temperature they were taken at) would be
+ * replaced by the next ones anyway. */
 static bool gyro_offsets_at_boot(app_t *a, const char *name) {
-	if (strncmp(name, "INS_GYROFFS_", 12) != 0 && strncmp(name, "INS_GYR2OFFS_", 13) != 0 && strncmp(name, "INS_GYR3OFFS_", 13) != 0)
+	bool caltemp = strncmp(name, "INS_GYR", 7) == 0 && name[7] >= '1' && name[7] <= '9' && strcmp(name + 8, "_CALTEMP") == 0;
+	if (!caltemp && strncmp(name, "INS_GYROFFS_", 12) != 0 && strncmp(name, "INS_GYR2OFFS_", 13) != 0 &&
+			strncmp(name, "INS_GYR3OFFS_", 13) != 0)
 		return false;
 	int cal = ps_find(&a->ps, "INS_GYR_CAL");
 	return cal >= 0 && a->ps.v[cal].have_value && a->ps.v[cal].value != 0;

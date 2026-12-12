@@ -412,8 +412,11 @@ static void on_message(void *ctx, link_t *l, const mavlink_message_t *msg) {
 			v->mavlink1 = v1;
 			link_set_mavlink1(&v->link, v1);
 		}
-		v->hb_lost	 = false;
-		bool started = hb.system_status != MAV_STATE_BOOT && hb.system_status != MAV_STATE_UNINIT;
+		v->hb_lost = false;
+		/* ArduPlane says CALIBRATING (the barometer) while it is still
+		 * registering parameters: a Pixhawk 6C had 1018 of its 1028 then */
+		bool started =
+				hb.system_status != MAV_STATE_BOOT && hb.system_status != MAV_STATE_UNINIT && hb.system_status != MAV_STATE_CALIBRATING;
 		if (v->rb == RB_SETTLE && !v->rb_ready_at && started)
 			v->rb_ready_at = now_s();
 		if (v->rb == RB_DOWN && v->rb_went_down) {
