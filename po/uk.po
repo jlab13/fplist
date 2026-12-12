@@ -6,7 +6,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: fpl 0.3.1\n"
+"Project-Id-Version: fpl 0.4.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-12 15:49+0200\n"
 "PO-Revision-Date: 2026-11-24 23:02+0200\n"

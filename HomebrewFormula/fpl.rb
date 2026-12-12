@@ -14,8 +14,8 @@
 class Fpl < Formula
   desc "Terminal editor of ArduPilot and PX4 parameters over MAVLink"
   homepage "https://github.com/jlab13/fplist"
-  url "https://github.com/jlab13/fplist/archive/refs/tags/v0.3.1.tar.gz"
-  sha256 "967cedac59211260ccb3654430883d776db1069d6b38bde13e5bae4da7bfcb86"
+  url "https://github.com/jlab13/fplist/archive/refs/tags/v0.4.0.tar.gz"
+  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
   license "MIT"
   head "https://github.com/jlab13/fplist.git", branch: "master"
 
